@@ -242,11 +242,6 @@
   border-color: #ffd166;
 }
 
-.we-btn-voice[aria-pressed="true"] {
-  background: #e7f9f2;
-  border-color: #58b995;
-}
-
 /* Lightweight Talk Popover (compact — NOT a messenger chatbot) */
 .we-talk-popover {
   position: fixed;

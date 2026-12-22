@@ -98,8 +98,6 @@ let currentState = STATES.IDLE;
 let stateTimer = null;
 let bubbleTimer = null;
 let talkOpen = false;
-let voiceEnabled = false;
-let isSpeaking = false;
 let lineCursor = 0;
 let wrongMatchCursor = 0;
 let wrongAnsCursor = 0;
@@ -122,7 +120,7 @@ let hasRenderedOnce = false;
 
 // DOM refs
 let rootEl, stageEl, canvasEl, fallbackEl, bubbleEl, bubbleTextEl;
-let talkPopoverEl, talkInputEl, talkBtnEl, hintBtnEl, voiceBtnEl;
+let talkPopoverEl, talkInputEl, talkBtnEl, hintBtnEl;
 
 const getCountries = () => window.COUNTRIES_DATA || [];
 const getBadges = () => window.BADGES_DATA || [];
@@ -182,9 +180,6 @@ function buildCompanionDOM() {
           <button id="we-hint-btn" class="we-circle-btn we-btn-hint" type="button" title="Get a clue" aria-label="Get a hint" hidden>
             💡
           </button>
-          <button id="we-voice-btn" class="we-circle-btn we-btn-voice" type="button" aria-pressed="false" title="Voice Off" aria-label="Toggle voice speech">
-            🔇
-          </button>
         </div>
       </div>
     </div>
@@ -202,7 +197,6 @@ function buildCompanionDOM() {
   talkInputEl = rootEl.querySelector("#we-talk-input");
   talkBtnEl = rootEl.querySelector("#we-talk-btn");
   hintBtnEl = rootEl.querySelector("#we-hint-btn");
-  voiceBtnEl = rootEl.querySelector("#we-voice-btn");
 
   // Populate suggested prompt chips
   const chipsWrap = rootEl.querySelector("#we-talk-chips");
@@ -226,7 +220,6 @@ function buildCompanionDOM() {
   talkBtnEl.addEventListener("click", () => toggleTalkPanel());
   rootEl.querySelector("#we-talk-close").addEventListener("click", () => closeTalkPanel());
   hintBtnEl.addEventListener("click", () => emit(EVENTS.HINT_REQUESTED));
-  voiceBtnEl.addEventListener("click", toggleVoice);
 
   rootEl.querySelector("#we-talk-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -372,7 +365,7 @@ function startRenderLoop() {
     }
 
     // Throttle calm IDLE state to ~30fps to save battery/GPU; run full 60fps for active animations!
-    const isCalmIdle = currentState === STATES.IDLE && !isSpeaking;
+    const isCalmIdle = currentState === STATES.IDLE;
     if (prefersReducedMotion() && hasRenderedOnce && isCalmIdle) {
       // Static frame under reduced motion — zero unnecessary redraws
       rafId = null;
@@ -407,7 +400,6 @@ function stopRenderLoop() {
 
 function dispose3D() {
   stopRenderLoop();
-  stopSpeech();
   if (stateTimer) clearTimeout(stateTimer);
   if (bubbleTimer) clearTimeout(bubbleTimer);
   if (pmremGenerator) {
@@ -533,11 +525,9 @@ export function setState(newState, durationMs = 0) {
   }
   if (durationMs > 0) {
     stateTimer = setTimeout(() => {
-      if (!isSpeaking) {
-        currentState = STATES.IDLE;
-        if (rootEl) rootEl.dataset.state = STATES.IDLE;
-        if (fallbackEl) fallbackEl.dataset.state = STATES.IDLE;
-      }
+      currentState = STATES.IDLE;
+      if (rootEl) rootEl.dataset.state = STATES.IDLE;
+      if (fallbackEl) fallbackEl.dataset.state = STATES.IDLE;
     }, durationMs);
   }
 }
@@ -545,7 +535,7 @@ export function setState(newState, durationMs = 0) {
 /* ===================================================
    SPEECH BUBBLE SYSTEM
    =================================================== */
-export function say(message, { state = STATES.EXPLAINING, stateMs = 2400, bubbleMs = 6800, speak = true } = {}) {
+export function say(message, { state = STATES.EXPLAINING, stateMs = 2400, bubbleMs = 6800 } = {}) {
   if (!bubbleEl || !bubbleTextEl || !message) return;
 
   bubbleTextEl.textContent = message;
@@ -562,14 +552,10 @@ export function say(message, { state = STATES.EXPLAINING, stateMs = 2400, bubble
   }
   if (bubbleMs > 0) {
     bubbleTimer = setTimeout(() => {
-      if (!isSpeaking && !talkOpen) {
+      if (!talkOpen) {
         hideBubble();
       }
     }, bubbleMs);
-  }
-
-  if (speak && voiceEnabled) {
-    speakText(message);
   }
 }
 
@@ -577,81 +563,6 @@ function hideBubble() {
   if (!bubbleEl) return;
   bubbleEl.classList.remove("is-visible");
   bubbleEl.hidden = true;
-}
-
-/* ===================================================
-   OPTIONAL BROWSER SPEECH SYNTHESIS (Never autoplays!)
-   =================================================== */
-function stripEmojis(text) {
-  return String(text)
-    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function stopSpeech() {
-  isSpeaking = false;
-  if ("speechSynthesis" in window) {
-    try {
-      window.speechSynthesis.cancel();
-    } catch (_err) {
-      // Ignore speech API quirks
-    }
-  }
-}
-
-function pickVoice() {
-  if (!("speechSynthesis" in window)) return null;
-  const voices = window.speechSynthesis.getVoices() || [];
-  for (const lang of ["en-IN", "en-GB", "en-US", "en"]) {
-    const match = voices.find(
-      (v) => v.lang && v.lang.toLowerCase().startsWith(lang.toLowerCase()) && /female|google|aria|zira|hazel|samantha|natural/i.test(v.name)
-    );
-    if (match) return match;
-  }
-  return voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("en")) || null;
-}
-
-function speakText(text) {
-  if (!voiceEnabled || !("speechSynthesis" in window)) return;
-  stopSpeech();
-  const clean = stripEmojis(text);
-  if (!clean) return;
-
-  try {
-    const utter = new SpeechSynthesisUtterance(clean);
-    const v = pickVoice();
-    if (v) utter.voice = v;
-    utter.rate = 0.98;
-    utter.pitch = 1.12;
-    utter.volume = 0.9;
-    utter.onstart = () => {
-      isSpeaking = true;
-      if (currentState === STATES.IDLE) setState(STATES.EXPLAINING, 0);
-    };
-    const end = () => {
-      isSpeaking = false;
-      if (currentState === STATES.EXPLAINING) setState(STATES.IDLE, 0);
-    };
-    utter.onend = end;
-    utter.onerror = end;
-    window.speechSynthesis.speak(utter);
-  } catch (_err) {
-    isSpeaking = false;
-  }
-}
-
-function toggleVoice() {
-  voiceEnabled = !voiceEnabled;
-  voiceBtnEl.setAttribute("aria-pressed", String(voiceEnabled));
-  voiceBtnEl.textContent = voiceEnabled ? "🔊" : "🔇";
-  voiceBtnEl.title = voiceEnabled ? "Voice On" : "Voice Off";
-
-  if (!voiceEnabled) {
-    stopSpeech();
-  } else {
-    say("Voice is on! Let's explore together!", { state: STATES.HAPPY, stateMs: 1800, bubbleMs: 4200, speak: true });
-  }
 }
 
 /* ===================================================
@@ -687,7 +598,7 @@ function handlePlayerMessage(text) {
   setTimeout(() => {
     const reply = answerQuestion(text);
     const nextState = /clue|hint|let me/i.test(reply) ? STATES.EXPLAINING : STATES.EXPLAINING;
-    say(reply, { state: nextState, stateMs: 2600, bubbleMs: 8500, speak: true });
+    say(reply, { state: nextState, stateMs: 2600, bubbleMs: 8500 });
   }, 320);
 }
 
@@ -728,8 +639,7 @@ export function emit(eventName, detail = {}) {
       say("Hi! I'm World Explorer! Tap Let's Explore to start our journey!", {
         state: STATES.GREETING,
         stateMs: 2800,
-        bubbleMs: 8000,
-        speak: false
+        bubbleMs: 8000
       });
       break;
 
@@ -748,15 +658,13 @@ export function emit(eventName, detail = {}) {
         say("Welcome back! Tap Let's Explore whenever you're ready!", {
           state: STATES.GREETING,
           stateMs: 2000,
-          bubbleMs: 5500,
-          speak: false
+          bubbleMs: 5500
         });
       } else if (scr === "dashboard") {
         say("Pick a game card and let's go on an adventure!", {
           state: STATES.IDLE,
           stateMs: 0,
-          bubbleMs: 5000,
-          speak: false
+          bubbleMs: 5000
         });
       } else if (scr === "explore") {
         say("Tap any country card to open its passport!", {
@@ -847,8 +755,7 @@ export function emit(eventName, detail = {}) {
       say("Let me give you a little clue!", {
         state: STATES.THINKING,
         stateMs: 1200,
-        bubbleMs: 0,
-        speak: false
+        bubbleMs: 0
       });
       setTimeout(() => {
         const clue = buildContextualHint(getGameCtx());
