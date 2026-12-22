@@ -1,5 +1,5 @@
 /**
- * World Explorer — Main Interactive 3D Game Companion & Adventure Guide
+ * EXPLORO — Main Interactive 3D Game Companion & Adventure Guide
  *
  * Uses the existing GLB model without modification:
  *   ./assets/models/meshy_intelli-82203fa0.glb
@@ -140,39 +140,39 @@ function buildCompanionDOM() {
   rootEl = document.createElement("aside");
   rootEl.id = "world-explorer-companion";
   rootEl.className = "we-companion";
-  rootEl.setAttribute("aria-label", "World Explorer Companion");
+  rootEl.setAttribute("aria-label", "Exploro Companion");
 
   rootEl.innerHTML = `
     <!-- Lightweight TALK popover (hidden until player taps Talk) -->
-    <div id="we-talk-popover" class="we-talk-popover" role="dialog" aria-label="Talk to World Explorer" hidden>
+    <div id="we-talk-popover" class="we-talk-popover" role="dialog" aria-label="Talk to Exploro" hidden>
       <div class="we-talk-head">
-        <strong>Talk to World Explorer</strong>
+        <strong>Talk to Exploro</strong>
         <button id="we-talk-close" class="we-mini-icon" type="button" aria-label="Close talk panel">✕</button>
       </div>
       <div id="we-talk-chips" class="we-talk-chips"></div>
       <form id="we-talk-form" class="we-talk-form" autocomplete="off">
-        <input id="we-talk-input" class="we-talk-input" type="text" placeholder="Ask a question…" aria-label="Ask World Explorer" maxlength="140" />
+        <input id="we-talk-input" class="we-talk-input" type="text" placeholder="Ask a question…" aria-label="Ask Exploro" maxlength="140" />
         <button class="we-talk-send" type="submit">Ask</button>
       </form>
     </div>
 
     <!-- Live Speech Bubble -->
     <div id="we-bubble" class="we-bubble is-visible" role="status" aria-live="polite">
-      <p id="we-bubble-text" class="we-bubble-text">Hi! I'm World Explorer. Ready for an adventure?</p>
+      <p id="we-bubble-text" class="we-bubble-text">Hi! I'm Exploro. Ready for an adventure?</p>
     </div>
 
     <!-- Character Column (transparent 3D stage + subtle ground glow + compact controls) -->
     <div class="we-figure-wrap">
-      <button id="we-stage" class="we-stage" type="button" aria-label="Tap World Explorer to say hello">
+      <button id="we-stage" class="we-stage" type="button" aria-label="Tap Exploro to say hello">
         <canvas id="we-canvas" class="we-canvas"></canvas>
         <div id="we-fallback" class="we-fallback">
-          <img src="${THUMB_PATH}" alt="World Explorer 3D robot companion" />
+          <img src="${THUMB_PATH}" alt="Exploro 3D robot companion" />
         </div>
         <span class="we-ground-shadow" aria-hidden="true"></span>
       </button>
 
       <div class="we-controls">
-        <span class="we-nameplate">World Explorer</span>
+        <span class="we-nameplate">Exploro</span>
         <div class="we-btn-row">
           <button id="we-talk-btn" class="we-pill-btn we-btn-talk" type="button" aria-expanded="false" aria-controls="we-talk-popover">
             💬 Talk
@@ -636,10 +636,10 @@ export function emit(eventName, detail = {}) {
 
   switch (eventName) {
     case EVENTS.APP_WELCOME:
-      say("Hi! I'm World Explorer! Tap Let's Explore to start our journey!", {
+      say("Hi! I'm Exploro! Tap Let's Explore to blast off around Earth!", {
         state: STATES.GREETING,
         stateMs: 2800,
-        bubbleMs: 8000
+        bubbleMs: 0
       });
       break;
 
@@ -773,7 +773,7 @@ export function emit(eventName, detail = {}) {
       break;
 
     case EVENTS.GAME_COMPLETED:
-      say("You did it! You're a World Explorer!", {
+      say("You did it! You're a true World Explorer!", {
         state: STATES.CELEBRATING,
         stateMs: 3800,
         bubbleMs: 7500
@@ -931,7 +931,7 @@ function answerQuestion(raw) {
     return "Hello, explorer! Let's discover something amazing together!";
   }
   if (/\b(who are you|your name)\b/.test(low)) {
-    return "I'm World Explorer, your adventure buddy and geography guide!";
+    return "I'm Exploro, your space-explorer adventure buddy and geography guide!";
   }
   if (/\b(thank|thanks)\b/.test(low)) {
     return "You're welcome! Keep up the awesome exploring!";
@@ -1001,6 +1001,7 @@ function init() {
 
 // Expose global singleton so classic scripts (script.js) can emit events cleanly
 window.worldExplorerAgent = {
+  name: "Exploro",
   STATES,
   EVENTS,
   emit,
@@ -1009,6 +1010,7 @@ window.worldExplorerAgent = {
   getState: () => currentState,
   __debug: { answerQuestion, buildContextualHint, getNextStepAdvice }
 };
+window.exploroAgent = window.worldExplorerAgent;
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", init);

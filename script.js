@@ -519,6 +519,11 @@
 
     updateHud();
     if (name === "dashboard") renderDashboardBadges();
+    if (window.welcomeEarth && typeof window.welcomeEarth.setActive === "function") {
+      window.welcomeEarth.setActive(name === "welcome");
+    } else {
+      document.body.classList.toggle("is-welcome-space", name === "welcome");
+    }
     emitCompanion("SCREEN_CHANGED", { screen: name });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }

@@ -12,9 +12,16 @@
   />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="world-explorer.css" />
+  <link rel="stylesheet" href="welcome-earth.css" />
 </head>
-<body>
-  <!-- Soft pastel world-map backdrop layer -->
+<body class="is-welcome-space">
+  <!-- Immersive 3D Earth Space Backdrop (Welcome Screen only) -->
+  <div id="welcome-earth-bg" class="welcome-earth-bg" aria-hidden="true">
+    <div class="space-fallback-stars"></div>
+    <canvas id="welcome-earth-canvas" class="welcome-earth-canvas"></canvas>
+  </div>
+
+  <!-- Soft pastel world-map backdrop layer (used on all game screens) -->
   <div class="world-backdrop" aria-hidden="true">
     <svg class="world-map-svg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice">
       <g fill="#E4F2EC" opacity="0.72">
@@ -134,6 +141,16 @@
       </div>
 
       <div class="welcome-card">
+        <!-- Minimal Explorer Portal decorative frame accents -->
+        <div class="portal-decor" aria-hidden="true">
+          <span class="portal-sheen"></span>
+          <span class="portal-corner portal-tl"></span>
+          <span class="portal-corner portal-tr"></span>
+          <span class="portal-corner portal-bl"></span>
+          <span class="portal-corner portal-br"></span>
+          <span class="portal-inner-frame"></span>
+        </div>
+
         <div class="welcome-eyebrow">Junior Explorer Edition · Ages 7–10</div>
 
         <h1 class="welcome-title">
@@ -145,7 +162,9 @@
         </p>
 
         <div class="hero-globe-wrap">
-          <div class="hero-ring hero-ring-outer" aria-hidden="true"></div>
+          <div class="hero-ring hero-ring-outer" aria-hidden="true">
+            <span class="portal-orbit-dot"></span>
+          </div>
           <div class="hero-ring hero-ring-inner" aria-hidden="true"></div>
           <img
             id="hero-globe-img"
@@ -164,6 +183,12 @@
             <span>📖</span>
             <span>HOW TO PLAY</span>
           </button>
+        </div>
+
+        <div class="portal-divider" aria-hidden="true">
+          <span class="portal-divider-line"></span>
+          <span class="portal-divider-gem">✦</span>
+          <span class="portal-divider-line"></span>
         </div>
 
         <p class="welcome-motto">
@@ -573,7 +598,9 @@
   <script src="data/countries.js"></script>
   <!-- Game Engine -->
   <script src="script.js"></script>
-  <!-- Main Interactive 3D Companion (World Explorer) -->
+  <!-- Main Interactive 3D Companion (Exploro) -->
   <script type="module" src="js/world-explorer-agent.js"></script>
+  <!-- 3D Earth Space Welcome Environment -->
+  <script type="module" src="js/welcome-earth.js"></script>
 </body>
 </html>
