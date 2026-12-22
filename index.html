@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="world-explorer.css" />
   <link rel="stylesheet" href="welcome-earth.css" />
+  <link rel="stylesheet" href="exploration-hub.css" />
+  <link rel="stylesheet" href="atlas-explore.css" />
 </head>
 <body class="is-welcome-space">
   <!-- Immersive 3D Earth Space Backdrop (Welcome Screen only) -->
@@ -248,6 +250,7 @@
           <h3 class="mode-title">EXPLORE COUNTRIES</h3>
           <p class="mode-desc">Discover countries and their national symbols.</p>
           <span class="mode-cta">Open World Atlas →</span>
+          <div class="hub-card-art hub-art-globe" aria-hidden="true">🌍</div>
         </button>
 
         <button class="mode-card mode-match" data-nav="match-menu" type="button">
@@ -258,6 +261,10 @@
           <h3 class="mode-title">MATCH THE SYMBOLS</h3>
           <p class="mode-desc">Match flags, animals, birds and flowers with their countries.</p>
           <span class="mode-cta">Start Matching →</span>
+          <div class="hub-card-art hub-art-puzzle" aria-hidden="true">
+            <span class="hub-puz hub-puz-1">🧩</span>
+            <span class="hub-puz hub-puz-2">🧩</span>
+          </div>
         </button>
 
         <button class="mode-card mode-guess" data-nav="guess" type="button">
@@ -268,6 +275,10 @@
           <h3 class="mode-title">GUESS THE COUNTRY</h3>
           <p class="mode-desc">Identify countries from their national symbols.</p>
           <span class="mode-cta">Play Quiz →</span>
+          <div class="hub-card-art hub-art-flags" aria-hidden="true">
+            <img class="hub-mini-flag hub-flag-a" src="assets/images/flags/india.svg" alt="" />
+            <img class="hub-mini-flag hub-flag-b" src="assets/images/flags/brazil.svg" alt="" />
+          </div>
         </button>
 
         <button class="mode-card mode-challenge" data-nav="challenge" type="button">
@@ -278,6 +289,11 @@
           <h3 class="mode-title">WORLD CHALLENGE</h3>
           <p class="mode-desc">Test your knowledge with fun questions.</p>
           <span class="mode-cta">Take Challenge →</span>
+          <div class="hub-card-art hub-art-trophy" aria-hidden="true">
+            <span class="hub-trop-main">🏆</span>
+            <span class="hub-trop-star hub-trop-s1">⭐</span>
+            <span class="hub-trop-star hub-trop-s2">✨</span>
+          </div>
         </button>
       </div>
 
@@ -302,6 +318,17 @@
 
       <div id="continent-filters" class="filter-pills" role="group" aria-label="Filter by continent"></div>
 
+      <!-- Open interactive window revealing the draggable 3D Earth -->
+      <div class="atlas-globe-window">
+        <div id="atlas-region-banner" class="atlas-region-banner" role="status" aria-live="polite" hidden></div>
+        <div class="atlas-hud-bar">
+          <span>Drag globe to spin · Tap a pin or card!</span>
+          <button id="btn-globe-zoom-out" class="atlas-ctrl-btn" type="button" aria-label="Zoom out">−</button>
+          <button id="btn-globe-zoom-in" class="atlas-ctrl-btn" type="button" aria-label="Zoom in">+</button>
+          <button id="btn-globe-reset" class="atlas-ctrl-btn atlas-ctrl-reset" type="button" aria-label="Reset globe view">↺ Reset</button>
+        </div>
+      </div>
+
       <div id="countries-grid" class="countries-grid"></div>
     </section>
 
@@ -316,6 +343,12 @@
       </div>
 
       <article id="country-detail-content" class="country-detail-shell"></article>
+
+      <div class="atlas-detail-globe-bar">
+        <button id="btn-detail-zoom-out" class="atlas-ctrl-btn" type="button" aria-label="Zoom out">−</button>
+        <button id="btn-detail-zoom-in" class="atlas-ctrl-btn" type="button" aria-label="Zoom in">+</button>
+        <button id="btn-detail-reset" class="atlas-ctrl-btn atlas-ctrl-reset" type="button" aria-label="Re-center country">↺ Center</button>
+      </div>
     </section>
 
     <!-- ===================================================
@@ -596,6 +629,8 @@
 
   <!-- Modular Country Database -->
   <script src="data/countries.js"></script>
+  <!-- Accurate Natural Earth 110m Boundaries for Interactive 3D Earth -->
+  <script src="data/country-boundaries.js"></script>
   <!-- Game Engine -->
   <script src="script.js"></script>
   <!-- Main Interactive 3D Companion (Exploro) -->

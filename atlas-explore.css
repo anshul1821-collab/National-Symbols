@@ -1,0 +1,502 @@
+/* ===================================================
+   INTERACTIVE 3D EARTH COUNTRY EXPLORATION (Atlas Mode)
+   Active strictly while body has .is-atlas-space.
+   Reuses the single shared 3D Earth renderer & starfield!
+   =================================================== */
+
+/* Ensure canvas accepts drag & pin-click in Atlas mode while header/cards float cleanly above */
+body.is-atlas-space .welcome-earth-bg {
+  pointer-events: auto;
+}
+
+body.is-atlas-space .welcome-earth-canvas {
+  cursor: grab;
+  touch-action: none;
+}
+
+body.is-atlas-space .welcome-earth-canvas:active {
+  cursor: grabbing;
+}
+
+body.is-atlas-space .world-backdrop {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.is-atlas-space .app-main {
+  pointer-events: none; /* Empty window lets children spin the 3D Earth freely! */
+}
+
+body.is-atlas-space .app-header {
+  pointer-events: auto;
+  padding: 12px 16px 4px;
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom: none;
+}
+
+body.is-atlas-space .header-inner {
+  max-width: 1080px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(244, 251, 255, 0.84) 0%, rgba(216, 238, 255, 0.72) 100%);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1.5px solid rgba(146, 230, 255, 0.85);
+  box-shadow: 0 12px 30px rgba(6, 18, 52, 0.34), inset 0 1.5px 0 rgba(255, 255, 255, 0.88);
+}
+
+/* Atlas screen top bar & interactive controls */
+body.is-atlas-space .page-intro {
+  pointer-events: auto;
+  margin-bottom: 10px;
+}
+
+body.is-atlas-space .page-title {
+  color: #ffffff;
+  text-shadow: 0 3px 16px rgba(8, 20, 62, 0.65), 0 0 22px rgba(101, 210, 255, 0.35);
+}
+
+body.is-atlas-space .page-subtitle {
+  color: #dff4ff;
+  font-size: 0.96rem;
+  text-shadow: 0 2px 10px rgba(8, 20, 62, 0.6);
+}
+
+body.is-atlas-space .filter-pills {
+  pointer-events: auto;
+  margin-bottom: 8px;
+}
+
+body.is-atlas-space .filter-pill {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(146, 230, 255, 0.75);
+  padding: 7px 14px;
+  font-size: 0.86rem;
+}
+
+body.is-atlas-space .filter-pill.is-active {
+  background: linear-gradient(180deg, #74d8ff 0%, #34b2ec 100%);
+  border-color: #167db3;
+  color: #0b2d44;
+}
+
+/* Spacious clear window right over the interactive 3D Earth! */
+.atlas-globe-window {
+  display: none;
+}
+
+body.is-atlas-space .atlas-globe-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 365px;
+  padding-top: 6px;
+  margin-bottom: 12px;
+  pointer-events: none;
+}
+
+.atlas-region-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(16, 48, 98, 0.86) 0%, rgba(28, 108, 162, 0.82) 100%);
+  border: 2px solid rgba(124, 240, 255, 0.92);
+  box-shadow: 0 8px 22px rgba(6, 18, 52, 0.42), 0 0 22px rgba(72, 226, 255, 0.45);
+  color: #ffffff;
+  font-family: var(--font-display, "Fredoka", sans-serif);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-shadow: 0 1px 6px rgba(6, 18, 52, 0.65);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: atlasBannerPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.atlas-region-banner[hidden] {
+  display: none !important;
+}
+
+@keyframes atlasBannerPop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.atlas-globe-window > .atlas-hud-bar {
+  margin-top: auto;
+}
+
+.atlas-hud-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 6px 10px 6px 14px;
+  border-radius: 999px;
+  background: rgba(18, 40, 92, 0.62);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(132, 224, 255, 0.58);
+  box-shadow: 0 8px 20px rgba(6, 16, 48, 0.35);
+  color: #eaf7ff;
+  font-family: var(--font-display, "Fredoka", sans-serif);
+  font-size: 0.82rem;
+  font-weight: 600;
+  pointer-events: auto;
+}
+
+.atlas-ctrl-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: #123659;
+  font-weight: 800;
+  font-size: 1rem;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(6, 16, 48, 0.25);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.atlas-ctrl-btn:hover {
+  transform: scale(1.1);
+  background: #dff4ff;
+}
+
+.atlas-ctrl-reset {
+  width: auto;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-family: var(--font-display, "Fredoka", sans-serif);
+}
+
+/* Hover tooltip for clickable 3D pins */
+.atlas-pin-tooltip {
+  position: fixed;
+  z-index: 680;
+  transform: translate(-50%, -100%);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #ffd166;
+  color: #0e284c;
+  font-family: var(--font-display, "Fredoka", sans-serif);
+  font-size: 0.84rem;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(8, 22, 62, 0.35);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.atlas-pin-tooltip[hidden] {
+  display: none !important;
+}
+
+/* 3D-tracked Country Flag + Name + Continent floating marker label */
+.atlas-marker-label {
+  position: fixed;
+  z-index: 640;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px 5px 6px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid #ffd166;
+  box-shadow: 0 8px 22px rgba(6, 18, 52, 0.42), 0 0 16px rgba(255, 209, 102, 0.5);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.atlas-marker-label[hidden] {
+  display: none !important;
+}
+
+.atlas-marker-flag {
+  width: 28px;
+  height: 19px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid rgba(52, 64, 84, 0.16);
+  flex-shrink: 0;
+}
+
+.atlas-marker-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.08;
+}
+
+.atlas-marker-name {
+  font-family: var(--font-display, "Fredoka", sans-serif);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #0e284c;
+}
+
+.atlas-marker-cont {
+  font-family: var(--font-display, "Fredoka", sans-serif);
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #1f74a8;
+}
+
+/* Country Cards Grid (Frosted glass deck beneath the open globe!) */
+body.is-atlas-space .countries-grid {
+  pointer-events: auto;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+
+body.is-atlas-space .country-card {
+  padding: 11px 10px 12px;
+  border-radius: 20px;
+  border: 2px solid rgba(154, 230, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 20px rgba(6, 18, 52, 0.3), 0 4px 0 rgba(70, 175, 230, 0.3);
+}
+
+body.is-atlas-space .country-card.is-selected {
+  border-color: #ffd166;
+  box-shadow: 0 0 22px rgba(255, 209, 102, 0.65), 0 5px 0 #dfa226;
+  transform: translateY(-4px);
+}
+
+body.is-atlas-space .country-flag-frame {
+  margin-bottom: 8px;
+  border-radius: 10px;
+}
+
+body.is-atlas-space .country-card-name {
+  font-size: 0.98rem;
+  margin-bottom: 4px;
+}
+
+body.is-atlas-space .continent-pill {
+  font-size: 0.72rem;
+  padding: 2px 9px;
+}
+
+/* ===================================================
+   COUNTRY DETAIL PANEL BESIDE THE HIGHLIGHTED 3D GLOBE
+   Desktop: Right-side sleek frosted glass card while Earth glows on the left!
+   =================================================== */
+body.is-atlas-detail .screen-detail {
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+body.is-atlas-detail .detail-nav-bar,
+body.is-atlas-detail .country-detail-shell {
+  width: min(565px, 100%);
+  pointer-events: auto;
+}
+
+body.is-atlas-detail .detail-nav-bar {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(244, 251, 255, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(146, 230, 255, 0.85);
+  box-shadow: 0 10px 26px rgba(6, 18, 52, 0.28);
+}
+
+body.is-atlas-detail .country-detail-shell {
+  gap: 14px;
+  max-height: calc(100vh - 155px);
+  overflow-y: auto;
+  padding: 4px 4px 36px;
+  scrollbar-width: thin;
+}
+
+body.is-atlas-detail .detail-hero-card {
+  grid-template-columns: 170px 1fr;
+  gap: 18px;
+  padding: 18px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 14px 34px rgba(6, 18, 52, 0.34);
+}
+
+body.is-atlas-detail .detail-country-name {
+  font-size: 1.85rem;
+}
+
+body.is-atlas-detail .detail-tagline {
+  font-size: 0.94rem;
+  margin-bottom: 10px;
+}
+
+body.is-atlas-detail .detail-flag-info {
+  font-size: 0.86rem;
+  padding: 9px 12px;
+}
+
+body.is-atlas-detail .detail-symbols-grid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+body.is-atlas-detail .symbol-card {
+  padding: 14px 10px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.95);
+}
+
+body.is-atlas-detail .symbol-art-circle {
+  width: 96px;
+  height: 96px;
+  border-radius: 20px;
+  margin-bottom: 8px;
+  padding: 6px;
+}
+
+body.is-atlas-detail .symbol-art-empty {
+  font-size: 2.2rem;
+}
+
+body.is-atlas-detail .symbol-name {
+  font-size: 1.02rem;
+  margin-bottom: 6px;
+}
+
+body.is-atlas-detail .symbol-desc {
+  font-size: 0.78rem;
+  line-height: 1.38;
+}
+
+body.is-atlas-detail .facts-card {
+  padding: 16px 18px;
+  border-radius: 24px;
+}
+
+body.is-atlas-detail .facts-list li {
+  font-size: 0.88rem;
+  padding: 8px 12px;
+}
+
+/* Atlas floating globe zoom/reset button row when detail panel is open */
+.atlas-detail-globe-bar {
+  display: none;
+}
+
+body.is-atlas-detail .atlas-detail-globe-bar {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(18, 40, 92, 0.68);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(132, 224, 255, 0.65);
+  box-shadow: 0 8px 20px rgba(6, 16, 48, 0.36);
+}
+
+/* Move Exploro cleanly to the left under the highlighted 3D Earth during Country Detail!
+   That leaves the ENTIRE Country Info Panel (Flag, Animal, Bird, Flower, Facts) 100% uncovered! */
+@media (min-width: 961px) {
+  body.is-atlas-detail .we-companion {
+    left: 20px;
+    right: auto;
+    bottom: 66px;
+    align-items: flex-start;
+  }
+
+  body.is-atlas-detail .we-bubble::after {
+    right: auto;
+    left: 48px;
+  }
+
+  body.is-atlas-detail .we-talk-popover {
+    left: 170px;
+    right: auto;
+    bottom: 66px;
+  }
+}
+
+/* Exploro glowing cosmic platform inside Atlas too */
+body.is-atlas-space .we-ground-shadow {
+  background: radial-gradient(ellipse, rgba(101, 215, 255, 0.72) 0%, rgba(165, 130, 255, 0.28) 55%, transparent 100%);
+  box-shadow: 0 0 18px rgba(101, 214, 255, 0.62);
+}
+
+body.is-atlas-space .we-bubble {
+  border-color: #7cd4ff;
+  box-shadow: 0 12px 26px rgba(6, 18, 52, 0.4), 0 0 16px rgba(101, 210, 255, 0.28);
+}
+
+/* Responsive Tablet & Mobile */
+@media (max-width: 960px) {
+  body.is-atlas-space .countries-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  body.is-atlas-detail .screen-detail {
+    align-items: center;
+    padding-top: 230px; /* Keep glowing rotated globe clearly visible above the card! */
+  }
+
+  body.is-atlas-detail .detail-nav-bar,
+  body.is-atlas-detail .country-detail-shell {
+    width: 100%;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  body.is-atlas-detail .atlas-detail-globe-bar {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  body.is-atlas-space .app-header {
+    padding: 8px 10px 2px;
+  }
+
+  body.is-atlas-space .header-inner {
+    padding: 6px 9px;
+    border-radius: 22px;
+  }
+
+  body.is-atlas-space .atlas-globe-window {
+    min-height: 255px;
+    margin-bottom: 10px;
+  }
+
+  body.is-atlas-space .countries-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  body.is-atlas-detail .screen-detail {
+    padding-top: 210px;
+  }
+
+  body.is-atlas-detail .detail-hero-card {
+    grid-template-columns: 1fr;
+  }
+
+  body.is-atlas-detail .detail-symbols-grid {
+    grid-template-columns: 1fr;
+  }
+}

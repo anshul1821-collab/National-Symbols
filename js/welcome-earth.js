@@ -1,91 +1,208 @@
 /**
- * Symbols of the World — Immersive 3D Earth Welcome Environment
+ * Symbols of the World — Shared Interactive 3D Earth Engine
  *
- * Uses local Three.js r170 (no CDN, zero external texture downloads).
- * Renders ONLY while #screen-welcome is active and the tab is visible.
- * Gracefully falls back to CSS cosmic gradient + stars if WebGL is unavailable.
+ * Powers THREE modes using ONE Three.js r170 renderer (zero duplicate WebGL scenes!):
+ *   1. "welcome"   : Glowing Earth + satellites + orbiting 3D flags behind Explorer Portal
+ *   2. "dashboard" : Serene zoomed-back Earth behind the 3D World Exploration Hub
+ *   3. "explore"   : Interactive 3D Earth Atlas with:
+ *                    - Accurate Natural Earth 110m country boundaries & coastlines
+ *                    - Drag-to-rotate with gentle inertia & safe zoom limits
+ *                    - All 10 clickable 3D country pins at verified lat/lon coordinates
+ *                    - Smooth quaternion slerp rotation to center any selected country
+ *                    - Glowing country polygon fill + crisp 3D border outline
+ *                    - Animated golden travel arc & sparkle burst particles
+ *
+ * Automatically pauses rendering on all other game modes and hidden tabs.
  */
 
 import * as THREE from "../assets/vendor/three/three.module.min.js";
 
+const EARTH_RADIUS = 2.15;
+const HIGHLIGHT_FILL_RADIUS = 2.162;
+const HIGHLIGHT_LINE_RADIUS = 2.174;
+const PIN_RADIUS = 2.17;
+const MIN_ZOOM_Z = 4.9;
+const MAX_ZOOM_Z = 9.4;
+
 let containerEl = null;
 let canvasEl = null;
+let pinTooltipEl = null;
+let markerLabelEl = null;
+let regionBannerEl = null;
 let renderer = null;
 let scene = null;
 let camera = null;
 let earthGroup = null;
 let earthMesh = null;
 let cloudsMesh = null;
+let orbitRingMesh = null;
 let flagsGroup = null;
 let satellites = [];
 let starPoints = null;
 let dustPoints = null;
 let orbitingFlags = [];
 
+// Atlas interactive objects (all parented inside earthGroup so they rotate with Earth!)
+let highlightOverlayMesh = null;
+let highlightCanvas = null;
+let highlightCtx = null;
+let highlightTex = null;
+let highlightLinesGroup = null;
+let markersGroup = null;
+let markerEntries = new Map(); // id -> { country, group, hitMesh, dot, ring, basePos }
+let activePinRing = null;
+let travelArcGroup = null;
+let travelArcCurve = null;
+let travelDot = null;
+let travelProgress = 1;
+let burstPoints = null;
+let burstVelocities = [];
+let burstLife = 0;
+
+// State & animation
 let rafId = null;
 let isActive = false;
+let sceneMode = "welcome"; // "welcome" | "dashboard" | "explore" | "off"
+let atlasDetailOpen = false;
+let selectedCountryId = null;
+let selectedContinent = "All";
+let prevCountryPos = null;
+
+// Verified geographic centers & comfortable zoom distances for all 6 continents
+const CONTINENT_META = {
+  Asia: { lat: 36, lon: 94, camZDesktop: 8.2, camZMobile: 9.0, emoji: "🌏" },
+  "North America": { lat: 43, lon: -98, camZDesktop: 8.4, camZMobile: 9.1, emoji: "🌎" },
+  "South America": { lat: -14, lon: -60, camZDesktop: 7.9, camZMobile: 8.5, emoji: "🌎" },
+  Europe: { lat: 50, lon: 14, camZDesktop: 7.35, camZMobile: 8.1, emoji: "🌍" },
+  Africa: { lat: -2, lon: 20, camZDesktop: 8.35, camZMobile: 8.9, emoji: "🌍" },
+  Oceania: { lat: -25, lon: 142, camZDesktop: 7.4, camZMobile: 8.1, emoji: "🌏" }
+};
 let initialized = false;
 let webglFailed = false;
+let contextLost = false;
 let animTime = 0;
-let lastTs = 0;
+let lastTs = null;
+let lastCanvasW = 0;
+let lastCanvasH = 0;
+let lastDpr = 0;
+let albedoTexRef = null;
+let cloudTexRef = null;
+let dotTexRef = null;
+
+// Smooth rotation slerp state
+let rotAnim = null; // { startQ, endQ, startTime, duration }
+let targetEarthPos = new THREE.Vector3(0, 0.05, -0.35);
+let targetEarthScale = 1.06;
+let targetCamZ = 7.6;
+
+// Interactive drag / pointer parallax
+let isDragging = false;
+let dragMoved = 0;
+let lastPointerX = 0;
+let lastPointerY = 0;
+let velYaw = 0;
+let velPitch = 0;
 let pointerX = 0;
 let pointerY = 0;
 let smoothPointerX = 0;
 let smoothPointerY = 0;
 
+const raycaster = new THREE.Raycaster();
+const ndcPointer = new THREE.Vector2();
+
 const reducedMotion = () =>
   window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ===================================================
-   EQUIRRECTANGULAR PROCEDURAL EARTH TEXTURE (Stylised!)
-   Recognisable continents on vibrant cartoon-realistic oceans.
+   EXACT SPHERICAL GEOGRAPHY HELPERS
+   Matches Three.js SphereGeometry UV mapping (u=(lon+180)/360, v=(90-lat)/180).
    =================================================== */
+function latLonToVec3(lat, lon, r = EARTH_RADIUS) {
+  const phi = THREE.MathUtils.degToRad(90 - lat);
+  const theta = THREE.MathUtils.degToRad(lon + 180);
+  return new THREE.Vector3(
+    -r * Math.sin(phi) * Math.cos(theta),
+     r * Math.cos(phi),
+     r * Math.sin(phi) * Math.sin(theta)
+  );
+}
+
+function isFiniteVec3(v) {
+  return Boolean(v && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z));
+}
+
+function isFiniteQuat(q) {
+  return Boolean(
+    q &&
+    Number.isFinite(q.x) &&
+    Number.isFinite(q.y) &&
+    Number.isFinite(q.z) &&
+    Number.isFinite(q.w)
+  );
+}
+
+function getTargetQuatForLatLon(lat, lon) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    return new THREE.Quaternion();
+  }
+  const p = latLonToVec3(lat, lon, 1);
+  if (!isFiniteVec3(p) || p.lengthSq() < 1e-8) {
+    return new THREE.Quaternion();
+  }
+  p.normalize();
+  const ry = -Math.atan2(p.x, p.z);
+  const rx = Math.asin(THREE.MathUtils.clamp(p.y, -1, 1));
+  const qY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry);
+  const qX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), rx);
+  return qX.multiply(qY).normalize();
+}
+
 function llToXY(lon, lat, w, h) {
   return [((lon + 180) / 360) * w, ((90 - lat) / 180) * h];
 }
 
-function drawPolygonLL(ctx, pts, w, h, fill, stroke = null, strokeW = 0) {
-  if (!pts.length) return;
-  ctx.beginPath();
-  const [sx, sy] = llToXY(pts[0][0], pts[0][1], w, h);
-  ctx.moveTo(sx, sy);
+function traceRingLL(ctx, pts, w, h) {
+  if (!pts || pts.length < 3) return;
+  let [prevX, prevY] = llToXY(pts[0][0], pts[0][1], w, h);
+  ctx.moveTo(prevX, prevY);
   for (let i = 1; i < pts.length; i++) {
     const [x, y] = llToXY(pts[i][0], pts[i][1], w, h);
-    ctx.lineTo(x, y);
+    // Avoid drawing giant horizontal streaks across the antimeridian (±180°)
+    if (Math.abs(x - prevX) > w * 0.5) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+    prevX = x;
+    prevY = y;
   }
   ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
-  if (stroke && strokeW > 0) {
-    ctx.lineJoin = "round";
-    ctx.lineWidth = strokeW;
-    ctx.strokeStyle = stroke;
-    ctx.stroke();
-  }
 }
 
+/* ===================================================
+   PROCEDURAL EARTH TEXTURE (Uses Real Natural Earth Rings!)
+   =================================================== */
 function createEarthTextures() {
   const W = 1024;
   const H = 512;
 
-  // --- 1. Color (Albedo) Canvas ---
   const c = document.createElement("canvas");
   c.width = W;
   c.height = H;
   const ctx = c.getContext("2d");
 
-  // Vibrant ocean gradient
+  // Cheerful bright ocean gradient
   const ocean = ctx.createLinearGradient(0, 0, 0, H);
   ocean.addColorStop(0.0, "#75D2F8");
   ocean.addColorStop(0.18, "#299CEE");
-  ocean.addColorStop(0.5, "#1D7FD9");
+  ocean.addColorStop(0.5, "#1B7CD8");
   ocean.addColorStop(0.82, "#2495E8");
   ocean.addColorStop(1.0, "#7ED6FA");
   ctx.fillStyle = ocean;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle soft ocean wave shimmer bands
-  ctx.fillStyle = "rgba(255, 255, 255, 0.055)";
+  // Soft ocean shimmer waves
+  ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
   for (let i = 0; i < 36; i++) {
     const rx = (i * 197) % W;
     const ry = 40 + ((i * 89) % (H - 80));
@@ -94,147 +211,85 @@ function createEarthTextures() {
     ctx.fill();
   }
 
-  // Approximate stylised continent polygons (lon, lat)
-  const continents = [
-    // North America
-    {
-      pts: [
-        [-168, 66], [-142, 70], [-112, 70], [-92, 62], [-84, 52],
-        [-78, 56], [-64, 58], [-56, 48], [-66, 44], [-75, 36],
-        [-80, 25], [-83, 29], [-90, 29], [-96, 26], [-97, 21],
-        [-88, 21], [-83, 10], [-78, 8], [-85, 11], [-94, 16],
-        [-105, 20], [-114, 30], [-122, 36], [-125, 48], [-134, 56],
-        [-148, 60], [-162, 56]
-      ],
-      fill: "#4CD07E"
-    },
-    // Greenland
-    {
-      pts: [[-56, 62], [-44, 60], [-22, 70], [-18, 80], [-42, 83], [-68, 76]],
-      fill: "#E8F8FF"
-    },
-    // South America
-    {
-      pts: [
-        [-78, 10], [-62, 10], [-50, 1], [-36, -6], [-38, -16],
-        [-43, -23], [-52, -32], [-64, -44], [-68, -55], [-74, -50],
-        [-72, -34], [-71, -18], [-81, -5], [-79, 4]
-      ],
-      fill: "#43C876"
-    },
-    // Europe
-    {
-      pts: [
-        [-9, 37], [-9, 43], [-2, 46], [2, 51], [8, 55], [10, 62],
-        [20, 69], [34, 70], [42, 65], [40, 50], [32, 45], [24, 38],
-        [18, 40], [14, 44], [6, 43], [0, 38]
-      ],
-      fill: "#59D682"
-    },
-    // UK & Ireland
-    { pts: [[-8, 51], [-2, 50], [2, 52], [-2, 58], [-7, 56]], fill: "#5FD988" },
-    // Africa
-    {
-      pts: [
-        [-17, 15], [-16, 28], [-6, 35], [10, 37], [25, 32],
-        [33, 30], [43, 12], [51, 10], [41, -3], [36, -24],
-        [28, -33], [18, -34], [14, -20], [10, -4], [8, 5],
-        [-4, 5], [-13, 9]
-      ],
-      fill: "#66D97C"
-    },
-    // Madagascar
-    { pts: [[44, -24], [49, -13], [50, -16], [47, -25]], fill: "#4DC976" },
-    // Asia
-    {
-      pts: [
-        [28, 40], [36, 36], [36, 20], [44, 13], [56, 22], [50, 29],
-        [62, 26], [68, 22], [74, 8], [80, 14], [88, 22], [96, 16],
-        [102, 2], [105, 10], [112, 20], [122, 28], [124, 38],
-        [136, 42], [144, 54], [168, 62], [178, 68], [140, 74],
-        [98, 76], [60, 72], [42, 66], [40, 50], [32, 45]
-      ],
-      fill: "#4DD17E"
-    },
-    // Japan
-    { pts: [[130, 32], [136, 34], [142, 40], [144, 44], [139, 43], [132, 36]], fill: "#6EE092" },
-    // Indonesia / SE Asia islands
-    { pts: [[98, 3], [112, -4], [120, -6], [116, -9], [102, -6]], fill: "#5AD382" },
-    { pts: [[110, 4], [118, 4], [119, -2], [112, -3]], fill: "#5AD382" },
-    // Australia
-    {
-      pts: [
-        [114, -22], [126, -14], [136, -12], [143, -11], [153, -24],
-        [150, -37], [139, -36], [130, -32], [116, -34], [113, -26]
-      ],
-      fill: "#72DA7C"
-    },
-    // New Zealand
-    { pts: [[167, -45], [173, -41], [177, -36], [174, -40], [170, -46]], fill: "#5AD382" },
-    // Antarctica
-    {
-      pts: [
-        [-180, -90], [-180, -72], [-120, -70], [-60, -68],
-        [0, -71], [60, -68], [120, -67], [180, -72], [180, -90]
-      ],
-      fill: "#EBF8FF"
-    }
-  ];
+  // Real Natural Earth 110m coastlines -> 100% pixel-exact alignment with highlights!
+  const worldRings = window.WORLD_LAND_RINGS || [];
+  if (worldRings.length > 0) {
+    // 1. Soft turquoise coastal glow around all continents
+    ctx.strokeStyle = "rgba(104, 228, 232, 0.45)";
+    ctx.lineWidth = 7;
+    ctx.lineJoin = "round";
+    worldRings.forEach((entry) => {
+      ctx.beginPath();
+      traceRingLL(ctx, entry.r, W, H);
+      ctx.stroke();
+    });
 
-  // Draw bright turquoise coastal glow first!
-  continents.forEach((ct) => {
-    drawPolygonLL(ctx, ct.pts, W, H, ct.fill, "rgba(101, 224, 232, 0.6)", 12);
-  });
-  // Crisp soft landmass pass (no harsh dark line — silky stylised Pixar feel)
-  continents.forEach((ct) => {
-    drawPolygonLL(ctx, ct.pts, W, H, ct.fill);
+    // 2. Vibrant lush landmass fill with delicate subtle border lines between countries
+    worldRings.forEach((entry) => {
+      ctx.beginPath();
+      traceRingLL(ctx, entry.r, W, H);
+      ctx.fillStyle = entry.ice ? "#EBF8FF" : "#4FD17E";
+      ctx.fill();
+      ctx.strokeStyle = entry.ice ? "rgba(180,224,244,0.6)" : "rgba(42, 148, 86, 0.32)";
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
+    });
+  } else {
+    // Graceful fallback if boundary data is missing
+    ctx.fillStyle = "#4FD17E";
+    ctx.beginPath();
+    ctx.ellipse(W * 0.52, H * 0.42, 140, 80, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Soft painterly desert tints safely tucked inside continents (zero sharp edges!)
+  const desertBlobs = [
+    [13, 24, 52, 16],   // Sahara
+    [45, 23, 18, 11],   // Arabia
+    [132, -25, 22, 11], // Outback
+    [-108, 32, 13, 8]   // SW North America
+  ];
+  desertBlobs.forEach(([lon, lat, rx, ry]) => {
+    const [dx, dy] = llToXY(lon, lat, W, H);
+    const g = ctx.createRadialGradient(dx, dy, 2, dx, dy, rx);
+    g.addColorStop(0, "rgba(246, 214, 118, 0.56)");
+    g.addColorStop(1, "rgba(246, 214, 118, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(dx, dy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
   });
 
-  // Warm sunny desert accents (Sahara, Arabia, Outback, SW USA)
-  const deserts = [
-    [[-12, 20], [10, 18], [32, 18], [34, 29], [10, 32], [-10, 29]], // Sahara
-    [[39, 18], [52, 18], [50, 28], [41, 28]], // Arabia
-    [[120, -24], [140, -22], [142, -29], [124, -30]], // Outback
-    [[-114, 34], [-103, 33], [-104, 28], [-112, 29]], // SW US
-    [[82, 40], [102, 40], [100, 44], [84, 44]] // Gobi touch
-  ];
-  ctx.globalAlpha = 0.72;
-  deserts.forEach((pts) => drawPolygonLL(ctx, pts, W, H, "#F2D27A"));
-  ctx.globalAlpha = 1.0;
-
-  // Soft snowy cap touch at far north
-  const arctic = ctx.createLinearGradient(0, 0, 0, 44);
-  arctic.addColorStop(0, "rgba(240, 250, 255, 0.95)");
+  // Soft snow halo at far north edge
+  const arctic = ctx.createLinearGradient(0, 0, 0, 30);
+  arctic.addColorStop(0, "rgba(240, 250, 255, 0.88)");
   arctic.addColorStop(1, "rgba(240, 250, 255, 0)");
   ctx.fillStyle = arctic;
-  ctx.fillRect(0, 0, W, 44);
+  ctx.fillRect(0, 0, W, 30);
 
   const albedoTex = new THREE.CanvasTexture(c);
   albedoTex.colorSpace = THREE.SRGBColorSpace;
   albedoTex.anisotropy = 4;
 
-  // --- 2. Drifting Cloud Layer Texture ---
+  // Translucent drifting cloud layer
   const cc = document.createElement("canvas");
   cc.width = W;
   cc.height = H;
   const cctx = cc.getContext("2d");
-  cctx.clearRect(0, 0, W, H);
-
-  // Soft rounded cartoon cloud bands
   const cloudSeeds = [
-    [120, 115, 76, 16], [310, 145, 92, 18], [520, 108, 68, 15],
-    [760, 136, 105, 19], [930, 118, 64, 15], [190, 232, 88, 16],
-    [430, 250, 74, 14], [650, 224, 96, 18], [860, 256, 80, 15],
-    [95, 342, 72, 15], [340, 365, 104, 19], [585, 345, 86, 16],
-    [800, 372, 92, 18], [970, 348, 56, 14], [240, 426, 68, 12],
-    [700, 434, 80, 13]
+    [120, 115, 72, 14], [310, 145, 86, 16], [520, 108, 64, 13],
+    [760, 136, 98, 17], [930, 118, 60, 13], [190, 232, 82, 14],
+    [430, 250, 70, 12], [650, 224, 90, 16], [860, 256, 76, 13],
+    [95, 342, 68, 13], [340, 365, 96, 17], [585, 345, 80, 14],
+    [800, 372, 86, 16], [970, 348, 52, 12], [240, 426, 62, 11],
+    [700, 434, 74, 12]
   ];
-  cctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+  cctx.fillStyle = "rgba(255, 255, 255, 0.72)";
   cloudSeeds.forEach(([x, y, rx, ry]) => {
     for (let dx = -rx * 0.55; dx <= rx * 0.55; dx += rx * 0.36) {
       const rScale = 1 - Math.abs(dx) / (rx * 1.15);
       cctx.beginPath();
-      cctx.ellipse(x + dx, y - rScale * 5, rx * 0.42 * rScale + 12, ry * rScale + 4, 0, 0, Math.PI * 2);
+      cctx.ellipse(x + dx, y - rScale * 4, rx * 0.4 * rScale + 10, ry * rScale + 3, 0, 0, Math.PI * 2);
       cctx.fill();
     }
   });
@@ -245,7 +300,492 @@ function createEarthTextures() {
 }
 
 /* ===================================================
-   SOFT ATMOSPHERIC FRESNEL GLOW SHADER
+   COUNTRY BOUNDARY HIGHLIGHT (Exact Natural Earth Polygon!)
+   =================================================== */
+function initHighlightLayer() {
+  highlightCanvas = document.createElement("canvas");
+  highlightCanvas.width = 1024;
+  highlightCanvas.height = 512;
+  highlightCtx = highlightCanvas.getContext("2d");
+
+  highlightTex = new THREE.CanvasTexture(highlightCanvas);
+  highlightTex.colorSpace = THREE.SRGBColorSpace;
+  highlightTex.anisotropy = 4;
+
+  highlightOverlayMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(HIGHLIGHT_FILL_RADIUS, 48, 48),
+    new THREE.MeshBasicMaterial({
+      map: highlightTex,
+      transparent: true,
+      opacity: 1.0,
+      depthTest: true,
+      depthWrite: false
+    })
+  );
+  highlightOverlayMesh.frustumCulled = false;
+  highlightOverlayMesh.renderOrder = 1;
+  earthGroup.add(highlightOverlayMesh);
+
+  highlightLinesGroup = new THREE.Group();
+  earthGroup.add(highlightLinesGroup);
+}
+
+function updateRegionBanner() {
+  if (!regionBannerEl) regionBannerEl = document.getElementById("atlas-region-banner");
+  if (!regionBannerEl) return;
+  if (sceneMode === "explore" && !selectedCountryId && selectedContinent && selectedContinent !== "All") {
+    const meta = CONTINENT_META[selectedContinent] || { emoji: "🌍" };
+    regionBannerEl.textContent = `EXPLORE ${selectedContinent.toUpperCase()} ${meta.emoji}`;
+    regionBannerEl.hidden = false;
+  } else {
+    regionBannerEl.hidden = true;
+  }
+}
+
+function populateMarkerLabel(country) {
+  if (!markerLabelEl) return;
+  if (!country) {
+    markerLabelEl.hidden = true;
+    markerLabelEl.dataset.countryId = "";
+    return;
+  }
+  if (markerLabelEl.dataset.countryId === country.id) return;
+  markerLabelEl.dataset.countryId = country.id;
+  markerLabelEl.innerHTML = "";
+
+  const flagImg = document.createElement("img");
+  flagImg.className = "atlas-marker-flag";
+  flagImg.src = country.flag.image;
+  flagImg.alt = "";
+
+  const textWrap = document.createElement("div");
+  textWrap.className = "atlas-marker-text";
+
+  const nameEl = document.createElement("strong");
+  nameEl.className = "atlas-marker-name";
+  nameEl.textContent = country.name.toUpperCase();
+
+  const contEl = document.createElement("span");
+  contEl.className = "atlas-marker-cont";
+  contEl.textContent = country.continent.toUpperCase();
+
+  textWrap.append(nameEl, contEl);
+  markerLabelEl.append(flagImg, textWrap);
+}
+
+const tmpLabelWorld = new THREE.Vector3();
+const tmpEarthWorld = new THREE.Vector3();
+const tmpLabelProj = new THREE.Vector3();
+const tmpLabelFacing = new THREE.Vector3();
+const tmpLabelToCam = new THREE.Vector3();
+
+function updateMarkerLabelPosition() {
+  if (!markerLabelEl) return;
+  if (
+    sceneMode !== "explore" ||
+    !selectedCountryId ||
+    !camera ||
+    !earthGroup ||
+    !canvasEl ||
+    webglFailed ||
+    contextLost
+  ) {
+    markerLabelEl.hidden = true;
+    return;
+  }
+  const entry = markerEntries.get(selectedCountryId);
+  if (!entry) {
+    markerLabelEl.hidden = true;
+    return;
+  }
+
+  entry.dot.getWorldPosition(tmpLabelWorld);
+  earthGroup.getWorldPosition(tmpEarthWorld);
+  tmpLabelFacing.copy(tmpLabelWorld).sub(tmpEarthWorld).normalize();
+  tmpLabelToCam.copy(camera.position).sub(tmpEarthWorld).normalize();
+
+  // Hide cleanly when the selected country rotates onto the far side of Earth
+  if (tmpLabelFacing.dot(tmpLabelToCam) < 0.14) {
+    markerLabelEl.hidden = true;
+    return;
+  }
+
+  const rect = canvasEl.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) {
+    markerLabelEl.hidden = true;
+    return;
+  }
+
+  tmpLabelProj.copy(tmpLabelWorld).project(camera);
+  if (tmpLabelProj.z < -1 || tmpLabelProj.z > 1) {
+    markerLabelEl.hidden = true;
+    return;
+  }
+
+  const rawX = rect.left + (tmpLabelProj.x * 0.5 + 0.5) * rect.width;
+  const rawY = rect.top + (-tmpLabelProj.y * 0.5 + 0.5) * rect.height - 20;
+
+  // Keep label safely inside visible viewport & clear of right-side Country Detail panel on desktop
+  const maxRight =
+    atlasDetailOpen && rect.width > 960
+      ? Math.max(120, Math.min(rect.right - 595, rect.left + rect.width * 0.48))
+      : rect.right - 78;
+  const clampedX = THREE.MathUtils.clamp(rawX, rect.left + 78, Math.max(rect.left + 78, maxRight));
+  const clampedY = THREE.MathUtils.clamp(rawY, rect.top + 86, rect.bottom - 52);
+
+  populateMarkerLabel(entry.country);
+  markerLabelEl.style.left = `${Math.round(clampedX)}px`;
+  markerLabelEl.style.top = `${Math.round(clampedY)}px`;
+  markerLabelEl.hidden = false;
+}
+
+function clearCountryHighlight() {
+  if (highlightCtx && highlightCanvas) {
+    highlightCtx.save();
+    highlightCtx.globalCompositeOperation = "source-over";
+    highlightCtx.clearRect(0, 0, highlightCanvas.width, highlightCanvas.height);
+    highlightCtx.restore();
+    if (highlightTex) highlightTex.needsUpdate = true;
+  }
+  if (highlightOverlayMesh && highlightOverlayMesh.material) {
+    highlightOverlayMesh.material.opacity = 1.0;
+  }
+  if (highlightLinesGroup) {
+    while (highlightLinesGroup.children.length > 0) {
+      const child = highlightLinesGroup.children.pop();
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+    }
+  }
+  if (activePinRing) activePinRing.visible = false;
+  if (travelArcGroup) travelArcGroup.visible = false;
+  if (markerLabelEl) markerLabelEl.hidden = true;
+
+  markerEntries.forEach((m) => {
+    m.dot.material.color.set("#7CE6FF");
+    m.dot.scale.setScalar(1);
+    m.dot.material.opacity = 1.0;
+    m.dot.material.transparent = false;
+    m.halo.material.color.set("#65C7F2");
+    m.halo.material.opacity = 0.62;
+    m.halo.scale.setScalar(1);
+  });
+}
+
+function applyContinentHighlight(continentName) {
+  clearCountryHighlight();
+  if (!continentName || continentName === "All" || !highlightCtx || !highlightCanvas || !highlightTex) {
+    updateRegionBanner();
+    return;
+  }
+
+  const rings = (window.CONTINENT_BOUNDARIES || {})[continentName] || [];
+  const W = highlightCanvas.width;
+  const H = highlightCanvas.height;
+
+  // 1. Unified seamless continent tint (solid interior first -> destination-over outer glow hides all internal borders!)
+  if (rings.length > 0) {
+    highlightCtx.save();
+    try {
+      highlightCtx.globalCompositeOperation = "source-over";
+      highlightCtx.fillStyle = "#5CF0FF";
+      highlightCtx.beginPath();
+      rings.forEach((ring) => {
+        traceRingLL(highlightCtx, ring, W, H);
+      });
+      highlightCtx.fill();
+
+      // Pure outer coastal halo strictly outside the unified silhouette
+      highlightCtx.globalCompositeOperation = "destination-over";
+      highlightCtx.shadowColor = "#7CF4FF";
+      highlightCtx.shadowBlur = 18;
+      highlightCtx.strokeStyle = "#E8FEFF";
+      highlightCtx.lineWidth = 7.5;
+      highlightCtx.lineJoin = "round";
+      rings.forEach((ring) => {
+        highlightCtx.beginPath();
+        traceRingLL(highlightCtx, ring, W, H);
+        highlightCtx.stroke();
+      });
+    } finally {
+      highlightCtx.restore();
+    }
+    if (highlightOverlayMesh && highlightOverlayMesh.material) {
+      highlightOverlayMesh.material.opacity = 0.56;
+    }
+    highlightTex.needsUpdate = true;
+  }
+
+  // 2. Highlight pins belonging to this continent and gently dim pins elsewhere
+  markerEntries.forEach((m) => {
+    const inCont = m.country.continent === continentName;
+    if (inCont) {
+      m.dot.material.color.set("#FFE066");
+      m.dot.material.transparent = false;
+      m.dot.material.opacity = 1.0;
+      m.dot.scale.setScalar(0.95);
+      m.halo.material.color.set("#7CF4FF");
+      m.halo.material.opacity = 0.94;
+      m.halo.scale.setScalar(1.05);
+    } else {
+      m.dot.material.color.set("#8BC8E6");
+      m.dot.material.transparent = true;
+      m.dot.material.opacity = 0.25;
+      m.dot.scale.setScalar(0.65);
+      m.halo.material.color.set("#65C7F2");
+      m.halo.material.opacity = 0.12;
+      m.halo.scale.setScalar(0.65);
+    }
+  });
+
+  updateRegionBanner();
+}
+
+function applyCountryHighlight(country) {
+  clearCountryHighlight();
+  if (!country || !highlightCtx || !highlightCanvas || !highlightTex) return;
+
+  const rings = (window.COUNTRY_BOUNDARIES || {})[country.id] || [];
+  const W = highlightCanvas.width;
+  const H = highlightCanvas.height;
+
+  // 1. Soft illuminated polygon fill + glowing edge on equirectangular overlay canvas
+  if (rings.length > 0) {
+    highlightCtx.save();
+    try {
+      highlightCtx.globalCompositeOperation = "source-over";
+      highlightCtx.shadowColor = "#FFD166";
+      highlightCtx.shadowBlur = 14;
+      rings.forEach((ring) => {
+        highlightCtx.beginPath();
+        traceRingLL(highlightCtx, ring, W, H);
+        highlightCtx.fillStyle = "rgba(255, 221, 92, 0.58)";
+        highlightCtx.fill();
+        highlightCtx.strokeStyle = "#FFF4B0";
+        highlightCtx.lineWidth = 3.2;
+        highlightCtx.lineJoin = "round";
+        highlightCtx.stroke();
+      });
+    } finally {
+      highlightCtx.restore();
+    }
+    if (highlightOverlayMesh && highlightOverlayMesh.material) {
+      highlightOverlayMesh.material.opacity = 1.0;
+    }
+    highlightTex.needsUpdate = true;
+
+    // 2. Razor-sharp glowing 3D boundary LineLoops right on the sphere (depth-occluded behind Earth!)
+    const lineMat = new THREE.LineBasicMaterial({
+      color: 0xfff3a1,
+      transparent: true,
+      opacity: 0.96,
+      depthTest: true
+    });
+    rings.forEach((ring) => {
+      const pts3 = [];
+      for (let i = 0; i < ring.length; i++) {
+        const [lon, lat] = ring[i];
+        if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+        // Skip segment break across antimeridian
+        if (i > 0 && Math.abs(lon - ring[i - 1][0]) > 180) continue;
+        pts3.push(latLonToVec3(lat, lon, HIGHLIGHT_LINE_RADIUS));
+      }
+      if (pts3.length >= 3) {
+        const geo = new THREE.BufferGeometry().setFromPoints(pts3);
+        const loop = new THREE.LineLoop(geo, lineMat.clone());
+        loop.renderOrder = 2;
+        highlightLinesGroup.add(loop);
+      }
+    });
+    lineMat.dispose();
+  }
+
+  // 3. Activate glowing golden pin + pulsing ripple ring + floating flag/name/continent label
+  const entry = markerEntries.get(country.id);
+  if (entry) {
+    entry.dot.material.color.set("#FFE066");
+    entry.dot.material.transparent = false;
+    entry.dot.material.opacity = 1.0;
+    entry.dot.scale.setScalar(1.55);
+    entry.halo.material.color.set("#FFD166");
+    entry.halo.material.opacity = 0.95;
+
+    if (activePinRing) {
+      activePinRing.position.copy(entry.basePos);
+      activePinRing.lookAt(entry.basePos.clone().multiplyScalar(2));
+      activePinRing.visible = true;
+    }
+
+    populateMarkerLabel(country);
+
+    // 4. Spawn gentle golden sparkle burst at the selected location
+    spawnSparkleBurst(entry.basePos);
+  }
+
+  updateRegionBanner();
+}
+
+/* ===================================================
+   CLICKABLE 3D COUNTRY MARKER PINS (All 10 Countries!)
+   =================================================== */
+function initCountryMarkers() {
+  markersGroup = new THREE.Group();
+  earthGroup.add(markersGroup);
+
+  const countries = window.COUNTRIES_DATA || [];
+  countries.forEach((country) => {
+    if (typeof country.lat !== "number" || typeof country.lon !== "number") return;
+    const basePos = latLonToVec3(country.lat, country.lon, PIN_RADIUS);
+    const normal = basePos.clone().normalize();
+
+    const g = new THREE.Group();
+    g.position.copy(basePos);
+    g.lookAt(basePos.clone().add(normal));
+
+    // Tiny glowing surface dot
+    const dot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.058, 14, 14),
+      new THREE.MeshBasicMaterial({ color: 0x7ce6ff })
+    );
+    dot.position.z = 0.04;
+    dot.renderOrder = 4;
+    g.add(dot);
+
+    // Outer translucent glow halo disc
+    const halo = new THREE.Mesh(
+      new THREE.RingGeometry(0.072, 0.118, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0x65c7f2,
+        transparent: true,
+        opacity: 0.62,
+        side: THREE.DoubleSide
+      })
+    );
+    halo.position.z = 0.025;
+    halo.renderOrder = 4;
+    g.add(halo);
+
+    // Generous invisible hit sphere for easy kid-friendly tapping!
+    const hitMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 10, 10),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    hitMesh.position.z = 0.06;
+    hitMesh.userData.countryId = country.id;
+    hitMesh.userData.countryName = country.name;
+    g.add(hitMesh);
+
+    markersGroup.add(g);
+    markerEntries.set(country.id, { country, group: g, hitMesh, dot, halo, basePos });
+  });
+
+  // Pulsating golden expanding ring for the currently selected country
+  activePinRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.11, 0.165, 32),
+    new THREE.MeshBasicMaterial({
+      color: 0xffe066,
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    })
+  );
+  activePinRing.visible = false;
+  activePinRing.renderOrder = 5;
+  earthGroup.add(activePinRing);
+
+  // Subtle golden travel arc between previous & newly selected country
+  travelArcGroup = new THREE.Group();
+  travelArcGroup.visible = false;
+  earthGroup.add(travelArcGroup);
+
+  travelDot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.055, 12, 12),
+    new THREE.MeshBasicMaterial({ color: 0xfff5b8 })
+  );
+  travelDot.renderOrder = 6;
+  travelArcGroup.add(travelDot);
+}
+
+function buildTravelArc(fromVec, toVec) {
+  if (!travelArcGroup || !fromVec || !toVec) return;
+  if (fromVec.distanceTo(toVec) < 0.2) return;
+
+  // Remove previous line
+  const old = travelArcGroup.getObjectByName("arc-line");
+  if (old) {
+    travelArcGroup.remove(old);
+    old.geometry.dispose();
+    old.material.dispose();
+  }
+
+  const dist = fromVec.distanceTo(toVec);
+  const mid = fromVec.clone().add(toVec).multiplyScalar(0.5);
+  mid.normalize().multiplyScalar(EARTH_RADIUS + 0.55 + dist * 0.24);
+
+  travelArcCurve = new THREE.QuadraticBezierCurve3(fromVec.clone(), mid, toVec.clone());
+  const pts = travelArcCurve.getPoints(48);
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const mat = new THREE.LineBasicMaterial({
+    color: 0xffd166,
+    transparent: true,
+    opacity: 0.85
+  });
+  const line = new THREE.Line(geo, mat);
+  line.name = "arc-line";
+  line.renderOrder = 6;
+  travelArcGroup.add(line);
+  travelProgress = 0;
+  travelArcGroup.visible = true;
+}
+
+/* ===================================================
+   SPARKLE BURST PARTICLES (On Country Selection!)
+   =================================================== */
+function initBurstParticles() {
+  const count = 24;
+  const pos = new Float32Array(count * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 0.16,
+    map: createSoftDotTexture(),
+    color: 0xffe478,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  burstPoints = new THREE.Points(geo, mat);
+  burstPoints.frustumCulled = false;
+  burstPoints.renderOrder = 7;
+  earthGroup.add(burstPoints);
+}
+
+function spawnSparkleBurst(origin) {
+  if (!burstPoints || reducedMotion()) return;
+  const attr = burstPoints.geometry.getAttribute("position");
+  const normal = origin.clone().normalize();
+  const up = Math.abs(normal.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+  const tangent = new THREE.Vector3().crossVectors(normal, up).normalize();
+  const bitangent = new THREE.Vector3().crossVectors(normal, tangent).normalize();
+
+  burstVelocities = [];
+  for (let i = 0; i < attr.count; i++) {
+    attr.setXYZ(i, origin.x, origin.y, origin.z);
+    const ang = (i / attr.count) * Math.PI * 2 + Math.random() * 0.3;
+    const speed = 0.25 + Math.random() * 0.45;
+    const v = normal.clone().multiplyScalar(0.35 + Math.random() * 0.5)
+      .add(tangent.clone().multiplyScalar(Math.cos(ang) * speed))
+      .add(bitangent.clone().multiplyScalar(Math.sin(ang) * speed));
+    burstVelocities.push(v);
+  }
+  attr.needsUpdate = true;
+  burstLife = 1.0;
+}
+
+/* ===================================================
+   ATMOSPHERE, SATELLITES, STARS & ORBITING FLAGS
    =================================================== */
 function createAtmosphereMesh(radius) {
   const geo = new THREE.SphereGeometry(radius, 48, 48);
@@ -256,19 +796,15 @@ function createAtmosphereMesh(radius) {
     },
     vertexShader: `
       varying vec3 vNormal;
-      varying vec3 vViewDir;
       void main() {
-        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         vNormal = normalize(normalMatrix * normal);
-        vViewDir = normalize(-mvPos.xyz);
-        gl_Position = projectionMatrix * mvPos;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: `
       uniform vec3 glowColor;
       uniform vec3 rimColor;
       varying vec3 vNormal;
-      varying vec3 vViewDir;
       void main() {
         float fresnel = pow(0.66 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.2);
         vec3 col = mix(glowColor, rimColor, 0.32);
@@ -283,16 +819,10 @@ function createAtmosphereMesh(radius) {
   return new THREE.Mesh(geo, mat);
 }
 
-/* ===================================================
-   MINIATURE STYLISED SATELLITES
-   =================================================== */
 function createSatellite() {
   const sat = new THREE.Group();
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.32, metalness: 0.72 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.1, 0.1), goldMat);
-  sat.add(body);
-
-  // Sky-blue solar panels
+  sat.add(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.1, 0.1), goldMat));
   const panelMat = new THREE.MeshStandardMaterial({
     color: 0x3b8eea,
     emissive: 0x1a4f8a,
@@ -301,33 +831,24 @@ function createSatellite() {
     metalness: 0.4
   });
   const panelGeo = new THREE.BoxGeometry(0.24, 0.015, 0.11);
-  const leftPanel = new THREE.Mesh(panelGeo, panelMat);
-  leftPanel.position.x = -0.19;
-  const rightPanel = new THREE.Mesh(panelGeo, panelMat);
-  rightPanel.position.x = 0.19;
-  sat.add(leftPanel, rightPanel);
-
-  // Cute tiny white antenna dish + glowing tip
+  const l = new THREE.Mesh(panelGeo, panelMat); l.position.x = -0.19;
+  const r = new THREE.Mesh(panelGeo, panelMat); r.position.x = 0.19;
+  sat.add(l, r);
   const mast = new THREE.Mesh(
     new THREE.CylinderGeometry(0.01, 0.01, 0.09, 8),
     new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
   );
   mast.position.y = 0.08;
   sat.add(mast);
-
   const beacon = new THREE.Mesh(
     new THREE.SphereGeometry(0.024, 10, 10),
     new THREE.MeshBasicMaterial({ color: 0x7ef7d4 })
   );
   beacon.position.y = 0.13;
   sat.add(beacon);
-
   return sat;
 }
 
-/* ===================================================
-   STARFIELD & FLOATING SPARKLE PARTICLES
-   =================================================== */
 function createSoftDotTexture() {
   const s = document.createElement("canvas");
   s.width = 64;
@@ -352,7 +873,6 @@ function createStarfield(dotTex) {
     new THREE.Color("#A8E6FF"),
     new THREE.Color("#E5CCFF")
   ];
-
   for (let i = 0; i < count; i++) {
     pos[i * 3] = (Math.random() - 0.5) * 26;
     pos[i * 3 + 1] = (Math.random() - 0.5) * 15;
@@ -365,17 +885,18 @@ function createStarfield(dotTex) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-
-  const mat = new THREE.PointsMaterial({
-    size: 0.19,
-    map: dotTex,
-    vertexColors: true,
-    transparent: true,
-    opacity: 0.92,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending
-  });
-  return new THREE.Points(geo, mat);
+  return new THREE.Points(
+    geo,
+    new THREE.PointsMaterial({
+      size: 0.19,
+      map: dotTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  );
 }
 
 function createFloatingDust(dotTex) {
@@ -388,83 +909,69 @@ function createFloatingDust(dotTex) {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const mat = new THREE.PointsMaterial({
-    size: 0.14,
-    map: dotTex,
-    color: 0xa8e6ff,
-    transparent: true,
-    opacity: 0.55,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending
-  });
-  return new THREE.Points(geo, mat);
+  return new THREE.Points(
+    geo,
+    new THREE.PointsMaterial({
+      size: 0.14,
+      map: dotTex,
+      color: 0xa8e6ff,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  );
 }
 
-/* ===================================================
-   FLOATING 3D COUNTRY FLAGS (From existing COUNTRIES_DATA!)
-   =================================================== */
 function buildFlagBadgeTexture(img) {
-  const W = 216;
-  const H = 152;
+  const W = 216, H = 152;
   const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
+  c.width = W; c.height = H;
   const ctx = c.getContext("2d");
-
-  // Rounded crisp white sticker border
-  const r = 22;
   ctx.beginPath();
-  ctx.roundRect(4, 4, W - 8, H - 8, r);
+  ctx.roundRect(4, 4, W - 8, H - 8, 22);
   ctx.fillStyle = "#FFFFFF";
   ctx.fill();
   ctx.lineWidth = 5;
   ctx.strokeStyle = "rgba(101, 199, 242, 0.85)";
   ctx.stroke();
-
-  // Clip & draw accurate SVG flag inside
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(14, 14, W - 28, H - 28, 14);
   ctx.clip();
   ctx.drawImage(img, 14, 14, W - 28, H - 28);
   ctx.restore();
-
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
 function createOrbitingFlags() {
-  const countries = (window.COUNTRIES_DATA || []).slice();
-  // Choose 6 vibrant, geographically diverse flags so the sky feels airy, never crowded
+  const countries = window.COUNTRIES_DATA || [];
   const preferred = ["india", "brazil", "usa", "japan", "south-africa", "france"];
-  const picked = preferred
-    .map((id) => countries.find((c) => c.id === id))
-    .filter(Boolean);
+  const picked = preferred.map((id) => countries.find((c) => c.id === id)).filter(Boolean);
   const list = picked.length >= 4 ? picked : countries.slice(0, 6);
 
   list.forEach((country, idx) => {
     const img = new Image();
     img.onload = () => {
-      const tex = buildFlagBadgeTexture(img);
-      const geo = new THREE.PlaneGeometry(0.76, 0.53);
-      const mat = new THREE.MeshBasicMaterial({
-        map: tex,
-        transparent: true,
-        side: THREE.DoubleSide
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      const angle = (idx / list.length) * Math.PI * 2 + 0.35;
-      const orbitRadiusX = 3.85 + (idx % 2) * 0.45;
-      const orbitRadiusZ = 2.15 + (idx % 2) * 0.35;
-      const heightOffset = ((idx % 3) - 1) * 1.25;
-      const speed = 0.14 + (idx % 3) * 0.02;
-
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.76, 0.53),
+        new THREE.MeshBasicMaterial({ map: buildFlagBadgeTexture(img), transparent: true, side: THREE.DoubleSide })
+      );
       flagsGroup.add(mesh);
-      orbitingFlags.push({ mesh, angle, orbitRadiusX, orbitRadiusZ, heightOffset, speed, phase: idx * 1.1 });
+      orbitingFlags.push({
+        mesh,
+        angle: (idx / list.length) * Math.PI * 2 + 0.35,
+        orbitRadiusX: 3.85 + (idx % 2) * 0.45,
+        orbitRadiusZ: 2.15 + (idx % 2) * 0.35,
+        heightOffset: ((idx % 3) - 1) * 1.25,
+        speed: 0.14 + (idx % 3) * 0.02,
+        phase: idx * 1.1
+      });
       if (isActive && !rafId) {
         updateOrbitPositions();
-        renderer.render(scene, camera);
+        renderNow();
       }
     };
     img.src = country.flag.image;
@@ -473,40 +980,108 @@ function createOrbitingFlags() {
 
 function updateOrbitPositions() {
   const t = animTime;
-  orbitingFlags.forEach((f) => {
-    const a = f.angle + t * f.speed;
-    const x = Math.cos(a) * f.orbitRadiusX;
-    const z = Math.sin(a) * f.orbitRadiusZ;
-    const y = f.heightOffset + Math.sin(t * 1.3 + f.phase) * 0.2;
-    f.mesh.position.set(x, y, z);
-    // Keep sticker always facing viewer nicely with gentle wobble
-    f.mesh.rotation.set(0, 0, Math.sin(t * 1.1 + f.phase) * 0.06);
-    // Soft depth scale & gentle fade behind Earth
-    const depthScale = 0.72 + (z + 2.4) * 0.085;
-    f.mesh.scale.setScalar(depthScale);
-    f.mesh.material.opacity = z < -1.1 ? 0.52 : 0.96;
-  });
+  const showFlags = sceneMode === "welcome" || sceneMode === "dashboard";
+  if (flagsGroup) flagsGroup.visible = showFlags;
+  if (orbitRingMesh) orbitRingMesh.visible = showFlags;
+  satellites.forEach((s) => (s.obj.visible = showFlags));
 
-  satellites.forEach((s) => {
-    const a = s.angle + t * s.speed;
-    s.obj.position.set(
-      Math.cos(a) * s.rx,
-      Math.sin(a) * s.ry + s.yBase,
-      Math.sin(a) * s.rz
-    );
-    s.obj.rotation.y = -a + Math.PI / 2;
-    s.obj.rotation.z = Math.sin(t * 1.5 + s.angle) * 0.22;
-  });
+  if (showFlags) {
+    orbitingFlags.forEach((f) => {
+      const a = f.angle + t * f.speed;
+      const x = Math.cos(a) * f.orbitRadiusX;
+      const z = Math.sin(a) * f.orbitRadiusZ;
+      const y = f.heightOffset + Math.sin(t * 1.3 + f.phase) * 0.2;
+      f.mesh.position.set(x, y, z);
+      f.mesh.rotation.set(0, 0, Math.sin(t * 1.1 + f.phase) * 0.06);
+      f.mesh.scale.setScalar(0.72 + (z + 2.4) * 0.085);
+      const maxOp = sceneMode === "dashboard" ? 0.52 : 0.96;
+      const minOp = sceneMode === "dashboard" ? 0.22 : 0.52;
+      f.mesh.material.opacity = z < -1.1 ? minOp : maxOp;
+    });
+
+    satellites.forEach((s) => {
+      const a = s.angle + t * s.speed;
+      s.obj.position.set(Math.cos(a) * s.rx, Math.sin(a) * s.ry + s.yBase, Math.sin(a) * s.rz);
+      s.obj.rotation.y = -a + Math.PI / 2;
+      s.obj.rotation.z = Math.sin(t * 1.5 + s.angle) * 0.22;
+    });
+  }
 }
 
 /* ===================================================
-   SCENE SETUP & RESPONSIVE FRAMING
+   SCENE INIT & INTERACTION WIRING
    =================================================== */
+function renderNow() {
+  if (!renderer || !scene || !camera || webglFailed || contextLost) return;
+  if (earthGroup) earthGroup.visible = true;
+  if (earthMesh) earthMesh.visible = true;
+  renderer.render(scene, camera);
+  updateMarkerLabelPosition();
+}
+
+function handleContextLost(e) {
+  e.preventDefault();
+  contextLost = true;
+  stopLoop();
+  if (markerLabelEl) markerLabelEl.hidden = true;
+  if (containerEl) containerEl.classList.add("is-earth-fallback");
+}
+
+function handleContextRestored() {
+  contextLost = false;
+  lastCanvasW = 0;
+  lastCanvasH = 0;
+  if (containerEl) containerEl.classList.remove("is-earth-fallback");
+  if (canvasEl) canvasEl.hidden = false;
+
+  // Defer one frame so Three.js finishes rebuilding its internal WebGL state first
+  requestAnimationFrame(() => {
+    if (!renderer || !scene || !camera || webglFailed || contextLost) return;
+    [albedoTexRef, cloudTexRef, dotTexRef, highlightTex].forEach((tex) => {
+      if (tex) tex.needsUpdate = true;
+    });
+    orbitingFlags.forEach((f) => {
+      if (f.mesh && f.mesh.material && f.mesh.material.map) {
+        f.mesh.material.map.needsUpdate = true;
+      }
+    });
+    if (selectedCountryId) {
+      const country = (window.COUNTRIES_DATA || []).find((c) => c.id === selectedCountryId);
+      if (country) applyCountryHighlight(country);
+    } else if (selectedContinent && selectedContinent !== "All") {
+      applyContinentHighlight(selectedContinent);
+    }
+    if (typeof renderer.resetState === "function") renderer.resetState();
+    applyLayoutTargets(false);
+    updateOrbitPositions();
+    renderNow();
+    if (isActive && !document.hidden && !reducedMotion()) startLoop();
+  });
+}
+
 function initScene() {
   if (initialized || webglFailed) return;
   containerEl = document.getElementById("welcome-earth-bg");
   canvasEl = document.getElementById("welcome-earth-canvas");
   if (!containerEl || !canvasEl) return;
+
+  // Floating crisp pin hover tooltip (shown on Atlas hover)
+  if (!pinTooltipEl) {
+    pinTooltipEl = document.createElement("div");
+    pinTooltipEl.className = "atlas-pin-tooltip";
+    pinTooltipEl.hidden = true;
+    document.body.appendChild(pinTooltipEl);
+  }
+
+  // Floating 3D-tracked country marker label (flag + name + continent)
+  if (!markerLabelEl) {
+    markerLabelEl = document.createElement("div");
+    markerLabelEl.className = "atlas-marker-label";
+    markerLabelEl.hidden = true;
+    document.body.appendChild(markerLabelEl);
+  }
+
+  regionBannerEl = document.getElementById("atlas-region-banner");
 
   try {
     renderer = new THREE.WebGLRenderer({
@@ -515,77 +1090,78 @@ function initScene() {
       alpha: true,
       powerPreference: "low-power"
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    const initDpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    renderer.setPixelRatio(initDpr);
+    lastDpr = initDpr;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.06;
 
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 60);
-    camera.position.set(0, 0.25, 7.6);
+    camera.position.set(0, 0.2, 7.6);
 
-    // Cheerful sunlight + soft cosmic fill (never harsh or scary!)
-    scene.add(new THREE.HemisphereLight(0xcceeff, 0x5c4a9c, 1.15));
-    const sun = new THREE.DirectionalLight(0xfff6dc, 1.65);
-    sun.position.set(6, 4.5, 5.5);
+    scene.add(new THREE.HemisphereLight(0xdaf4ff, 0x5d4ba0, 1.2));
+    const sun = new THREE.DirectionalLight(0xfff7e0, 1.65);
+    sun.position.set(5.5, 4.2, 6.2);
     scene.add(sun);
+    const rim = new THREE.DirectionalLight(0xb99cff, 0.85);
+    rim.position.set(-6, -1.5, -3);
+    scene.add(rim);
 
-    const purpleRim = new THREE.DirectionalLight(0xb99cff, 0.85);
-    purpleRim.position.set(-6, -1.5, -3);
-    scene.add(purpleRim);
-
-    const dotTex = createSoftDotTexture();
-    starPoints = createStarfield(dotTex);
-    dustPoints = createFloatingDust(dotTex);
+    dotTexRef = createSoftDotTexture();
+    starPoints = createStarfield(dotTexRef);
+    dustPoints = createFloatingDust(dotTexRef);
     scene.add(starPoints, dustPoints);
 
-    // Earth Assembly
+    // Core Earth group (quaternion-driven for clean North-up flight to any country!)
     earthGroup = new THREE.Group();
     const { albedoTex, cloudTex } = createEarthTextures();
+    albedoTexRef = albedoTex;
+    cloudTexRef = cloudTex;
 
     earthMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(2.15, 48, 48),
-      new THREE.MeshStandardMaterial({
-        map: albedoTex,
-        roughness: 0.72,
-        metalness: 0.08
-      })
+      new THREE.SphereGeometry(EARTH_RADIUS, 52, 52),
+      new THREE.MeshStandardMaterial({ map: albedoTex, roughness: 0.72, metalness: 0.06 })
     );
-    // Start rotated nicely so Europe / Africa / Asia face forward!
-    earthMesh.rotation.y = -1.65;
+    earthMesh.frustumCulled = false;
+    earthMesh.renderOrder = 0;
     earthGroup.add(earthMesh);
 
-    // Subtle translucent cloud sphere
     cloudsMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(2.21, 40, 40),
+      new THREE.SphereGeometry(EARTH_RADIUS + 0.055, 40, 40),
       new THREE.MeshStandardMaterial({
         map: cloudTex,
         transparent: true,
-        opacity: 0.68,
+        opacity: 0.56,
         depthWrite: false,
         roughness: 0.9
       })
     );
+    cloudsMesh.frustumCulled = false;
+    cloudsMesh.renderOrder = 3;
     earthGroup.add(cloudsMesh);
 
-    // Soft glowing atmospheric halo
-    earthGroup.add(createAtmosphereMesh(2.52));
+    earthGroup.add(createAtmosphereMesh(2.5));
 
-    // Gentle axial tilt for authentic Earth charm
-    earthGroup.rotation.z = 0.22;
-    earthGroup.rotation.x = 0.14;
+    // Atlas interactive layers
+    initHighlightLayer();
+    initCountryMarkers();
+    initBurstParticles();
+
+    // Start facing Europe / Africa / India nicely!
+    earthGroup.quaternion.copy(getTargetQuatForLatLon(20, 45));
     scene.add(earthGroup);
 
-    // Soft orbital ring track around Earth
-    const orbitRing = new THREE.Mesh(
+    // Orbital track ring & 2 miniature satellites (Welcome/Hub only)
+    orbitRingMesh = new THREE.Mesh(
       new THREE.TorusGeometry(3.2, 0.012, 8, 96),
       new THREE.MeshBasicMaterial({ color: 0x99dcff, transparent: true, opacity: 0.25 })
     );
-    orbitRing.rotation.x = Math.PI / 2.25;
-    orbitRing.rotation.y = -0.25;
-    scene.add(orbitRing);
+    orbitRingMesh.rotation.x = Math.PI / 2.25;
+    orbitRingMesh.rotation.y = -0.25;
+    scene.add(orbitRingMesh);
 
-    // 2 cute orbiting satellites
     const sat1 = createSatellite();
     const sat2 = createSatellite();
     sat2.scale.setScalar(0.8);
@@ -595,158 +1171,659 @@ function initScene() {
       { obj: sat2, angle: 3.6, rx: 3.45, ry: -0.7, rz: 2.55, yBase: -0.45, speed: 0.17 }
     ];
 
-    // Orbiting country flags from COUNTRIES_DATA
     flagsGroup = new THREE.Group();
     scene.add(flagsGroup);
     createOrbitingFlags();
 
-    canvasEl.addEventListener("webglcontextlost", (e) => {
-      e.preventDefault();
-      webglFailed = true;
-      stopLoop();
-      canvasEl.hidden = true;
-    });
+    // Interactive Atlas drag, click-marker, and wheel zoom listeners
+    bindCanvasInteractions();
+
+    canvasEl.addEventListener("webglcontextlost", handleContextLost, false);
+    canvasEl.addEventListener("webglcontextrestored", handleContextRestored, false);
 
     initialized = true;
-    handleResize();
+    contextLost = false;
+    containerEl.classList.remove("is-earth-fallback");
+    applyLayoutTargets(true);
     updateOrbitPositions();
-    renderer.render(scene, camera);
+    renderNow();
   } catch (err) {
-    console.warn("[Welcome Earth] WebGL unavailable — using CSS space fallback:", err);
+    console.warn("[3D Earth] WebGL unavailable — using CSS space fallback:", err);
     webglFailed = true;
     if (canvasEl) canvasEl.hidden = true;
+    if (containerEl) containerEl.classList.add("is-earth-fallback");
   }
 }
 
-function handleResize() {
-  if (!renderer || !camera || !containerEl) return;
-  const w = Math.max(window.innerWidth, 1);
-  const h = Math.max(window.innerHeight, 1);
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
+function getHitMarker(clientX, clientY) {
+  if (!markersGroup || !camera || !earthGroup || !canvasEl || sceneMode !== "explore") return null;
+  const rect = canvasEl.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return null;
+  ndcPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  ndcPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(ndcPointer, camera);
 
-  // Responsive Earth scale & position
-  if (w <= 640) {
-    camera.position.z = 9.0;
-    if (earthGroup) {
-      earthGroup.position.set(0, 1.85, -0.5);
-      earthGroup.scale.setScalar(0.82);
+  const hitMeshes = [];
+  markerEntries.forEach((m) => hitMeshes.push(m.hitMesh));
+  const hits = raycaster.intersectObjects(hitMeshes, false);
+  if (!hits.length) return null;
+
+  // Ignore markers on the far back side of the globe!
+  const hitWorld = hits[0].object.getWorldPosition(new THREE.Vector3());
+  const earthWorld = earthGroup.getWorldPosition(new THREE.Vector3());
+  const facing = hitWorld.clone().sub(earthWorld).normalize();
+  const toCam = camera.position.clone().sub(earthWorld).normalize();
+  if (facing.dot(toCam) < 0.08) return null;
+
+  return hits[0].object.userData;
+}
+
+function bindCanvasInteractions() {
+  canvasEl.addEventListener("pointerdown", (e) => {
+    if (sceneMode !== "explore") return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    isDragging = true;
+    dragMoved = 0;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+    rotAnim = null; // Let user freely spin!
+    velYaw = 0;
+    velPitch = 0;
+    try {
+      canvasEl.setPointerCapture?.(e.pointerId);
+    } catch (_err) {
+      // Ignore synthetic or expired pointer IDs
     }
-    if (flagsGroup) {
-      flagsGroup.position.set(0, 1.85, -0.5);
-      flagsGroup.scale.setScalar(0.76);
+  });
+
+  canvasEl.addEventListener("pointermove", (e) => {
+    if (sceneMode !== "explore") return;
+    if (isDragging) {
+      const dx = e.clientX - lastPointerX;
+      const dy = e.clientY - lastPointerY;
+      dragMoved += Math.abs(dx) + Math.abs(dy);
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+
+      const sensitivity = 0.0055;
+      velYaw = THREE.MathUtils.clamp(dx * sensitivity, -0.3, 0.3);
+      velPitch = THREE.MathUtils.clamp(dy * sensitivity, -0.3, 0.3);
+      applyWorldDeltaRotation(velYaw, velPitch);
+      if (pinTooltipEl) pinTooltipEl.hidden = true;
+    } else {
+      const hit = getHitMarker(e.clientX, e.clientY);
+      if (hit && pinTooltipEl) {
+        canvasEl.style.cursor = "pointer";
+        pinTooltipEl.textContent = hit.countryName;
+        pinTooltipEl.style.left = `${e.clientX}px`;
+        pinTooltipEl.style.top = `${e.clientY - 18}px`;
+        pinTooltipEl.hidden = false;
+      } else {
+        canvasEl.style.cursor = "grab";
+        if (pinTooltipEl) pinTooltipEl.hidden = true;
+      }
     }
-  } else if (w <= 960) {
-    camera.position.z = 8.4;
-    if (earthGroup) {
-      earthGroup.position.set(0, 0.55, -0.4);
-      earthGroup.scale.setScalar(0.94);
+  });
+
+  const endDrag = (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    try {
+      canvasEl.releasePointerCapture?.(e.pointerId);
+    } catch (_err) {
+      // Ignore already-released pointer IDs
     }
-    if (flagsGroup) {
-      flagsGroup.position.set(0, 0.55, -0.4);
-      flagsGroup.scale.setScalar(0.9);
+    // Clean tap on a 3D pin selects that country!
+    if (dragMoved < 7 && sceneMode === "explore") {
+      const hit = getHitMarker(e.clientX, e.clientY);
+      if (hit && typeof window.onGlobeCountryClick === "function") {
+        window.onGlobeCountryClick(hit.countryId);
+      }
+    }
+  };
+
+  canvasEl.addEventListener("pointerup", endDrag);
+  canvasEl.addEventListener("pointercancel", endDrag);
+  canvasEl.addEventListener("pointerleave", () => {
+    if (pinTooltipEl) pinTooltipEl.hidden = true;
+  });
+
+  canvasEl.addEventListener(
+    "wheel",
+    (e) => {
+      if (sceneMode !== "explore") return;
+      e.preventDefault();
+      targetCamZ = THREE.MathUtils.clamp(targetCamZ + e.deltaY * 0.0032, MIN_ZOOM_Z, MAX_ZOOM_Z);
+    },
+    { passive: false }
+  );
+}
+
+function applyWorldDeltaRotation(dYaw, dPitch) {
+  if (!earthGroup || !Number.isFinite(dYaw) || !Number.isFinite(dPitch)) return;
+  const clampedYaw = THREE.MathUtils.clamp(dYaw, -0.35, 0.35);
+  const clampedPitch = THREE.MathUtils.clamp(dPitch, -0.35, 0.35);
+  const qY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), clampedYaw);
+  const qX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), clampedPitch);
+  earthGroup.quaternion.premultiply(qY);
+  earthGroup.quaternion.premultiply(qX);
+  earthGroup.quaternion.normalize();
+}
+
+/* ===================================================
+   PUBLIC ATLAS CONTROLS (Focus, Zoom, Reset)
+   =================================================== */
+function focusCountry(countryId, { openDetail = true, instant = false } = {}) {
+  const country = (window.COUNTRIES_DATA || []).find((c) => c.id === countryId);
+  if (!country || !Number.isFinite(country.lat) || !Number.isFinite(country.lon)) return;
+  if (!initialized) initScene();
+  if (!earthGroup) return;
+
+  // Cancel any lingering manual drag or inertia so rotation flies cleanly to target
+  isDragging = false;
+  velYaw = 0;
+  velPitch = 0;
+
+  const newVec = latLonToVec3(country.lat, country.lon, PIN_RADIUS);
+  if (prevCountryPos && isFiniteVec3(prevCountryPos) && selectedCountryId !== country.id) {
+    buildTravelArc(prevCountryPos, newVec);
+  }
+  prevCountryPos = newVec.clone();
+  selectedCountryId = country.id;
+  atlasDetailOpen = Boolean(openDetail);
+
+  applyCountryHighlight(country);
+  applyLayoutTargets(Boolean(instant));
+
+  const endQ = getTargetQuatForLatLon(country.lat, country.lon);
+  if (instant || reducedMotion()) {
+    earthGroup.quaternion.copy(endQ);
+    rotAnim = null;
+  } else {
+    // startTime: null is anchored on the next rAF callback's `now` to prevent negative elapsed time
+    rotAnim = {
+      startQ: isFiniteQuat(earthGroup.quaternion)
+        ? earthGroup.quaternion.clone().normalize()
+        : new THREE.Quaternion(),
+      endQ,
+      startTime: null,
+      duration: 1050
+    };
+  }
+
+  renderNow();
+  if (isActive && !reducedMotion()) startLoop();
+}
+
+function focusContinent(continentName, { instant = false } = {}) {
+  const validName =
+    continentName && continentName !== "All" && CONTINENT_META[continentName]
+      ? continentName
+      : "All";
+  if (!initialized) initScene();
+  if (!earthGroup) return;
+
+  // Cancel any prior country highlight, drag inertia, or in-flight rotation
+  isDragging = false;
+  velYaw = 0;
+  velPitch = 0;
+  selectedCountryId = null;
+  atlasDetailOpen = false;
+  selectedContinent = validName;
+
+  if (validName === "All") {
+    clearCountryHighlight();
+    updateRegionBanner();
+    applyLayoutTargets(Boolean(instant));
+    const overviewQ = getTargetQuatForLatLon(20, 45);
+    if (instant || reducedMotion()) {
+      earthGroup.quaternion.copy(overviewQ);
+      rotAnim = null;
+    } else {
+      rotAnim = {
+        startQ: isFiniteQuat(earthGroup.quaternion)
+          ? earthGroup.quaternion.clone().normalize()
+          : new THREE.Quaternion(),
+        endQ: overviewQ,
+        startTime: null,
+        duration: 900
+      };
     }
   } else {
-    camera.position.z = 7.6;
-    if (earthGroup) {
-      earthGroup.position.set(0, 0.05, -0.35);
-      earthGroup.scale.setScalar(1.06);
+    const meta = CONTINENT_META[validName];
+    applyContinentHighlight(validName);
+    applyLayoutTargets(Boolean(instant));
+    const endQ = getTargetQuatForLatLon(meta.lat, meta.lon);
+    if (instant || reducedMotion()) {
+      earthGroup.quaternion.copy(endQ);
+      rotAnim = null;
+    } else {
+      rotAnim = {
+        startQ: isFiniteQuat(earthGroup.quaternion)
+          ? earthGroup.quaternion.clone().normalize()
+          : new THREE.Quaternion(),
+        endQ,
+        startTime: null,
+        duration: 950
+      };
     }
+  }
+
+  renderNow();
+  if (isActive && !reducedMotion()) startLoop();
+}
+
+function clearSelection({ keepContinent = false } = {}) {
+  selectedCountryId = null;
+  atlasDetailOpen = false;
+  velYaw = 0;
+  velPitch = 0;
+  rotAnim = null;
+  if (keepContinent && selectedContinent && selectedContinent !== "All") {
+    applyContinentHighlight(selectedContinent);
+  } else {
+    selectedContinent = "All";
+    clearCountryHighlight();
+    updateRegionBanner();
+  }
+  if (isActive) {
+    applyLayoutTargets(false);
+    renderNow();
+  }
+}
+
+function zoomBy(delta) {
+  if (!Number.isFinite(delta)) return;
+  targetCamZ = THREE.MathUtils.clamp(targetCamZ + delta, MIN_ZOOM_Z, MAX_ZOOM_Z);
+}
+
+function resetView() {
+  if (!earthGroup || !initialized) return;
+  isDragging = false;
+  velYaw = 0;
+  velPitch = 0;
+  if (selectedCountryId) {
+    focusCountry(selectedCountryId, { openDetail: atlasDetailOpen });
+  } else if (selectedContinent && selectedContinent !== "All") {
+    focusContinent(selectedContinent);
+  } else {
+    rotAnim = {
+      startQ: isFiniteQuat(earthGroup.quaternion)
+        ? earthGroup.quaternion.clone().normalize()
+        : new THREE.Quaternion(),
+      endQ: getTargetQuatForLatLon(20, 45),
+      startTime: null,
+      duration: 850
+    };
+    applyLayoutTargets(false);
+    renderNow();
+    if (isActive && !reducedMotion()) startLoop();
+  }
+}
+
+/* ===================================================
+   RESPONSIVE LAYOUT TARGETS
+   =================================================== */
+function syncCanvasSize(force = false) {
+  if (!renderer || !camera || !canvasEl || webglFailed || contextLost) return false;
+  // Measure actual container CSS box so canvas matches viewport excluding scrollbars
+  const cw = containerEl && !containerEl.hidden ? containerEl.clientWidth : 0;
+  const ch = containerEl && !containerEl.hidden ? containerEl.clientHeight : 0;
+  const w = Math.max(Math.round(cw || window.innerWidth || 1), 1);
+  const h = Math.max(Math.round(ch || window.innerHeight || 1), 1);
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+
+  let changed = false;
+  if (force || dpr !== lastDpr) {
+    renderer.setPixelRatio(dpr);
+    lastDpr = dpr;
+    changed = true;
+  }
+  const expectedW = Math.floor(w * dpr);
+  const expectedH = Math.floor(h * dpr);
+  if (
+    force ||
+    w !== lastCanvasW ||
+    h !== lastCanvasH ||
+    canvasEl.width !== expectedW ||
+    canvasEl.height !== expectedH
+  ) {
+    // Only reassign canvas backing dimensions when size or DPR truly changed (avoids WebGL buffer wipe!)
+    renderer.setSize(w, h, false);
+    lastCanvasW = w;
+    lastCanvasH = h;
+    changed = true;
+  }
+  if (changed) {
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  return changed;
+}
+
+function applyLayoutTargets(snap = false) {
+  if (!camera || !earthGroup || !renderer) return;
+  const resized = syncCanvasSize(snap && lastCanvasW === 0);
+  const w = Math.max(window.innerWidth || 1, 1);
+
+  if (sceneMode === "explore") {
+    const contMeta =
+      !selectedCountryId && selectedContinent && selectedContinent !== "All"
+        ? CONTINENT_META[selectedContinent]
+        : null;
+    if (w <= 640) {
+      targetCamZ = atlasDetailOpen ? 7.8 : contMeta ? contMeta.camZMobile : 7.6;
+      targetEarthPos.set(0, atlasDetailOpen ? 1.55 : 0.95, -0.2);
+      targetEarthScale = atlasDetailOpen ? 0.72 : 0.84;
+    } else if (w <= 960) {
+      // Matches atlas-explore.css max-width: 960px stacked layout
+      targetCamZ = atlasDetailOpen ? 7.8 : contMeta ? contMeta.camZMobile - 0.2 : 7.4;
+      targetEarthPos.set(0, atlasDetailOpen ? 1.5 : 0.82, -0.2);
+      targetEarthScale = atlasDetailOpen ? 0.74 : 0.88;
+    } else if (atlasDetailOpen) {
+      // Shift Earth cleanly into the left open half beside the info panel
+      targetCamZ = selectedCountryId ? 6.15 : 6.65;
+      targetEarthPos.set(-2.02, 0.22, 0);
+      targetEarthScale = 0.92;
+    } else {
+      targetCamZ = selectedCountryId ? 6.0 : contMeta ? contMeta.camZDesktop : 6.55;
+      targetEarthPos.set(0, contMeta ? 0.3 : 0.42, 0);
+      targetEarthScale = contMeta ? 0.94 : 0.96;
+    }
+  } else if (sceneMode === "dashboard") {
+    if (w <= 640) {
+      targetCamZ = 9.8; targetEarthPos.set(0, 0.9, -0.6); targetEarthScale = 0.72;
+    } else if (w <= 960) {
+      targetCamZ = 9.1; targetEarthPos.set(0, 0.25, -0.5); targetEarthScale = 0.88;
+    } else {
+      targetCamZ = 8.35; targetEarthPos.set(0, 0.05, -0.65); targetEarthScale = 1.0;
+    }
+  } else {
+    if (w <= 640) {
+      targetCamZ = 9.0; targetEarthPos.set(0, 1.85, -0.5); targetEarthScale = 0.82;
+    } else if (w <= 960) {
+      targetCamZ = 8.4; targetEarthPos.set(0, 0.55, -0.4); targetEarthScale = 0.94;
+    } else {
+      targetCamZ = 7.6; targetEarthPos.set(0, 0.05, -0.35); targetEarthScale = 1.06;
+    }
+  }
+
+  if (snap) {
+    earthGroup.position.copy(targetEarthPos);
+    earthGroup.scale.setScalar(targetEarthScale);
+    camera.position.z = targetCamZ;
     if (flagsGroup) {
-      flagsGroup.position.set(0, 0.05, -0.35);
-      flagsGroup.scale.setScalar(1.04);
+      flagsGroup.position.copy(targetEarthPos);
+      flagsGroup.scale.setScalar(targetEarthScale * 0.96);
     }
+  } else if (resized && isActive) {
+    renderNow();
   }
-  camera.updateProjectionMatrix();
-  if (isActive && initialized && !rafId) {
-    renderer.render(scene, camera);
-  }
+}
+
+/* ===================================================
+   RENDER LOOP
+   =================================================== */
+function easeInOutCubic(x) {
+  const c = THREE.MathUtils.clamp(x, 0, 1);
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
 }
 
 function tick(now) {
-  if (!isActive || document.hidden || webglFailed) {
+  if (!isActive || document.hidden || webglFailed || contextLost || !renderer || !scene || !camera || !earthGroup || !earthMesh) {
     rafId = null;
     return;
   }
-  const dt = Math.min((now - lastTs) / 1000, 0.05);
-  lastTs = now;
 
-  if (!reducedMotion()) {
-    animTime += dt;
-    // Slow peaceful rotation + gentle faster cloud drift
-    earthMesh.rotation.y += dt * 0.085;
-    cloudsMesh.rotation.y += dt * 0.125;
+  // Anchor first frame to rAF's own timestamp so dt is never negative
+  if (lastTs === null || !Number.isFinite(lastTs)) {
+    lastTs = now;
+  }
+  let dt = (now - lastTs) / 1000;
+  if (!Number.isFinite(dt) || dt < 0) dt = 0;
+  dt = Math.min(dt, 0.05);
+  lastTs = now;
+  animTime += dt;
+
+  // Always guarantee Earth mesh remains visible
+  earthGroup.visible = true;
+  earthMesh.visible = true;
+
+  // Smooth layout lerp with strict clamping (prevents scale flip / disappearing globe)
+  const lerpK = THREE.MathUtils.clamp(1 - Math.exp(-dt * 6.5), 0, 1);
+  if (isFiniteVec3(earthGroup.position) && isFiniteVec3(targetEarthPos)) {
+    earthGroup.position.lerp(targetEarthPos, lerpK);
+  } else {
+    earthGroup.position.copy(targetEarthPos);
+  }
+
+  const nextScale = THREE.MathUtils.clamp(
+    THREE.MathUtils.lerp(earthGroup.scale.x, targetEarthScale, lerpK),
+    0.4,
+    1.5
+  );
+  earthGroup.scale.setScalar(Number.isFinite(nextScale) ? nextScale : targetEarthScale);
+
+  const nextCamZ = THREE.MathUtils.clamp(
+    THREE.MathUtils.lerp(camera.position.z, targetCamZ, lerpK),
+    MIN_ZOOM_Z - 0.5,
+    MAX_ZOOM_Z + 1.5
+  );
+  camera.position.z = Number.isFinite(nextCamZ) ? nextCamZ : targetCamZ;
+
+  if (flagsGroup) {
+    flagsGroup.position.copy(earthGroup.position);
+    flagsGroup.scale.setScalar(earthGroup.scale.x * 0.96);
+  }
+
+  // Rotation logic
+  if (rotAnim) {
+    if (rotAnim.startTime === null) rotAnim.startTime = now;
+    const duration = Math.max(1, rotAnim.duration || 1000);
+    const p = THREE.MathUtils.clamp((now - rotAnim.startTime) / duration, 0, 1);
+    if (isFiniteQuat(rotAnim.startQ) && isFiniteQuat(rotAnim.endQ)) {
+      earthGroup.quaternion
+        .slerpQuaternions(rotAnim.startQ, rotAnim.endQ, easeInOutCubic(p))
+        .normalize();
+    }
+    if (p >= 1) rotAnim = null;
+  } else if (sceneMode === "explore") {
+    // Apply gentle drag inertia when user releases spin
+    if (!isDragging && (Math.abs(velYaw) > 0.0002 || Math.abs(velPitch) > 0.0002)) {
+      applyWorldDeltaRotation(velYaw, velPitch);
+      const decay = Math.pow(0.9, dt * 60);
+      velYaw *= decay;
+      velPitch *= decay;
+    }
+  } else if (!reducedMotion()) {
+    // Gentle continuous Earth spin on Welcome / Dashboard Hub (normalized to prevent drift)
+    const qSpin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.085);
+    earthGroup.quaternion.premultiply(qSpin).normalize();
+  }
+
+  if (!isFiniteQuat(earthGroup.quaternion)) {
+    earthGroup.quaternion.copy(getTargetQuatForLatLon(20, 45));
+  }
+
+  // Cloud drift
+  if (!reducedMotion() && cloudsMesh) {
+    cloudsMesh.rotation.y += dt * 0.045;
     if (starPoints) starPoints.rotation.y = Math.sin(animTime * 0.08) * 0.04;
     if (dustPoints) {
       dustPoints.rotation.y += dt * 0.02;
-      dustPoints.position.y = Math.sin(animTime * 0.35) * 0.18;
+      dustPoints.position.y = Math.sin(animTime * 0.35) * 0.16;
     }
-    updateOrbitPositions();
-
-    // Subtle pointer parallax
-    smoothPointerX += (pointerX - smoothPointerX) * Math.min(1, dt * 3);
-    smoothPointerY += (pointerY - smoothPointerY) * Math.min(1, dt * 3);
-    camera.position.x = smoothPointerX * 0.32;
-    camera.position.y = 0.25 + smoothPointerY * 0.22;
-    camera.lookAt(0, 0, -0.2);
   }
 
+  // Pulse markers & active pin ripple
+  if (markersGroup) {
+    markersGroup.visible = sceneMode === "explore";
+    if (sceneMode === "explore") {
+      const hasContFilter = !selectedCountryId && selectedContinent && selectedContinent !== "All";
+      markerEntries.forEach((m) => {
+        if (m.country.id === selectedCountryId) return;
+        if (hasContFilter && m.country.continent === selectedContinent) {
+          const pulse = 1.0 + Math.sin(animTime * 3.4 + m.country.lon) * 0.16;
+          m.halo.scale.setScalar(pulse);
+        } else if (hasContFilter) {
+          m.halo.scale.setScalar(0.65);
+        } else {
+          const pulse = 1 + Math.sin(animTime * 3.0 + m.country.lon) * 0.15;
+          m.halo.scale.setScalar(pulse);
+        }
+      });
+      if (activePinRing && activePinRing.visible) {
+        const wave = (animTime * 1.15) % 1;
+        activePinRing.scale.setScalar(0.85 + wave * 2.1);
+        activePinRing.material.opacity = (1 - wave) * 0.92;
+      }
+      if (travelArcGroup && travelArcGroup.visible && travelArcCurve && travelDot) {
+        travelProgress = Math.min(1, travelProgress + dt * 0.95);
+        const pt = travelArcCurve.getPoint(easeInOutCubic(travelProgress));
+        if (isFiniteVec3(pt)) travelDot.position.copy(pt);
+        travelDot.visible = travelProgress < 1;
+      }
+      if (burstPoints && burstLife > 0) {
+        burstLife = Math.max(0, burstLife - dt * 1.15);
+        const attr = burstPoints.geometry.getAttribute("position");
+        for (let i = 0; i < attr.count; i++) {
+          const v = burstVelocities[i];
+          if (v && isFiniteVec3(v)) {
+            attr.setXYZ(
+              i,
+              attr.getX(i) + v.x * dt,
+              attr.getY(i) + v.y * dt,
+              attr.getZ(i) + v.z * dt
+            );
+          }
+        }
+        attr.needsUpdate = true;
+        burstPoints.material.opacity = burstLife;
+      }
+    }
+  }
+
+  updateOrbitPositions();
+
+  // Gentle camera parallax only on non-drag screens
+  if (sceneMode !== "explore" && !reducedMotion()) {
+    smoothPointerX += (pointerX - smoothPointerX) * Math.min(1, dt * 3);
+    smoothPointerY += (pointerY - smoothPointerY) * Math.min(1, dt * 3);
+    camera.position.x = Number.isFinite(smoothPointerX) ? smoothPointerX * 0.28 : 0;
+    camera.position.y = Number.isFinite(smoothPointerY) ? 0.2 + smoothPointerY * 0.2 : 0.2;
+  } else {
+    const nx = THREE.MathUtils.lerp(camera.position.x, 0, lerpK);
+    const ny = THREE.MathUtils.lerp(camera.position.y, 0.12, lerpK);
+    camera.position.x = Number.isFinite(nx) ? nx : 0;
+    camera.position.y = Number.isFinite(ny) ? ny : 0.12;
+  }
+  camera.lookAt(0, 0, -0.15);
+
   renderer.render(scene, camera);
+  updateMarkerLabelPosition();
   rafId = requestAnimationFrame(tick);
 }
 
 function startLoop() {
-  if (rafId || !initialized || webglFailed || !isActive || document.hidden) return;
-  lastTs = performance.now();
+  if (rafId !== null || !initialized || webglFailed || contextLost || !isActive || document.hidden) return;
+  lastTs = null;
   rafId = requestAnimationFrame(tick);
 }
 
 function stopLoop() {
-  if (rafId) {
+  if (rafId !== null) {
     cancelAnimationFrame(rafId);
     rafId = null;
   }
+  lastTs = null;
 }
 
-function setWelcomeActive(active) {
-  isActive = Boolean(active);
-  document.body.classList.toggle("is-welcome-space", isActive);
+/* ===================================================
+   MODE SWITCHING
+   =================================================== */
+function setSceneMode(mode, opts = {}) {
+  if (!containerEl) containerEl = document.getElementById("welcome-earth-bg");
+  if (!canvasEl) canvasEl = document.getElementById("welcome-earth-canvas");
+
+  const valid =
+    mode === "welcome" || mode === "dashboard" || mode === "explore" ? mode : "off";
+  sceneMode = valid;
+  isActive = valid !== "off";
+  if (typeof opts.detailOpen === "boolean") atlasDetailOpen = opts.detailOpen;
+  if (valid !== "explore") {
+    rotAnim = null;
+    isDragging = false;
+    velYaw = 0;
+    velPitch = 0;
+  }
+
+  document.body.classList.toggle("is-welcome-space", valid === "welcome");
+  document.body.classList.toggle("is-hub-space", valid === "dashboard");
+  document.body.classList.toggle("is-atlas-space", valid === "explore");
+  document.body.classList.toggle("is-atlas-detail", valid === "explore" && atlasDetailOpen);
+
   if (containerEl) containerEl.hidden = !isActive;
+  if (canvasEl) canvasEl.style.pointerEvents = valid === "explore" ? "auto" : "none";
+  if (valid !== "explore") {
+    if (pinTooltipEl) pinTooltipEl.hidden = true;
+    if (markerLabelEl) markerLabelEl.hidden = true;
+    if (regionBannerEl) regionBannerEl.hidden = true;
+  }
 
   if (isActive) {
     if (!initialized) initScene();
-    handleResize();
+    updateRegionBanner();
+    applyLayoutTargets(false);
+    updateOrbitPositions();
+    renderNow();
     if (!reducedMotion()) startLoop();
-    else if (renderer && scene && camera) renderer.render(scene, camera);
+    else stopLoop();
   } else {
     stopLoop();
   }
 }
 
+function setWelcomeActive(active) {
+  setSceneMode(active ? "welcome" : "off");
+}
+
 function dispose() {
   stopLoop();
+  if (canvasEl) {
+    canvasEl.removeEventListener("webglcontextlost", handleContextLost);
+    canvasEl.removeEventListener("webglcontextrestored", handleContextRestored);
+  }
   if (renderer) {
     renderer.dispose();
     renderer = null;
   }
+  initialized = false;
+  contextLost = false;
+  lastCanvasW = 0;
+  lastCanvasH = 0;
+  lastDpr = 0;
 }
 
 /* ===================================================
-   INIT & EVENT WIRING
+   INIT
    =================================================== */
 function init() {
   const welcomeScreen = document.getElementById("screen-welcome");
-  const startsOnWelcome = welcomeScreen && !welcomeScreen.hidden;
-  setWelcomeActive(startsOnWelcome);
+  const dashScreen = document.getElementById("screen-dashboard");
+  const exploreScreen = document.getElementById("screen-explore");
+  if (welcomeScreen && !welcomeScreen.hidden) setSceneMode("welcome");
+  else if (dashScreen && !dashScreen.hidden) setSceneMode("dashboard");
+  else if (exploreScreen && !exploreScreen.hidden) setSceneMode("explore");
+  else setSceneMode("off");
 
   window.addEventListener("resize", () => {
-    if (isActive) handleResize();
+    if (isActive) applyLayoutTargets(false);
   });
 
   window.addEventListener(
     "pointermove",
     (e) => {
-      if (!isActive) return;
+      if (!isActive || sceneMode === "explore") return;
       pointerX = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
       pointerY = -(e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
     },
@@ -762,7 +1839,17 @@ function init() {
 }
 
 window.welcomeEarth = {
-  setActive: setWelcomeActive
+  setActive: setWelcomeActive,
+  setMode: setSceneMode,
+  focusCountry,
+  focusContinent,
+  clearSelection,
+  zoomBy,
+  resetView,
+  latLonToVec3,
+  getSelectedCountryId: () => selectedCountryId,
+  getSelectedContinent: () => selectedContinent,
+  CONTINENT_META
 };
 
 if (document.readyState === "loading") {

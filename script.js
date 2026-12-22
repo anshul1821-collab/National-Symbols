@@ -519,10 +519,21 @@
 
     updateHud();
     if (name === "dashboard") renderDashboardBadges();
-    if (window.welcomeEarth && typeof window.welcomeEarth.setActive === "function") {
+    if (window.welcomeEarth && typeof window.welcomeEarth.setMode === "function") {
+      const earthMode =
+        name === "welcome"
+          ? "welcome"
+          : name === "dashboard"
+          ? "dashboard"
+          : name === "explore" || name === "country-detail"
+          ? "explore"
+          : "off";
+      window.welcomeEarth.setMode(earthMode, { detailOpen: name === "country-detail" });
+    } else if (window.welcomeEarth && typeof window.welcomeEarth.setActive === "function") {
       window.welcomeEarth.setActive(name === "welcome");
     } else {
       document.body.classList.toggle("is-welcome-space", name === "welcome");
+      document.body.classList.toggle("is-hub-space", name === "dashboard");
     }
     emitCompanion("SCREEN_CHANGED", { screen: name });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -532,6 +543,14 @@
     playSound("click");
     switch (currentScreen) {
       case "country-detail":
+        activeDetailId = null;
+        if (window.welcomeEarth) {
+          if (activeContinent && activeContinent !== "All" && typeof window.welcomeEarth.focusContinent === "function") {
+            window.welcomeEarth.focusContinent(activeContinent);
+          } else if (typeof window.welcomeEarth.clearSelection === "function") {
+            window.welcomeEarth.clearSelection();
+          }
+        }
         renderCountriesGrid();
         showScreen("explore", false);
         break;
@@ -556,6 +575,11 @@
     initAudio();
     playSound("pop");
     if (mode === "explore") {
+      activeContinent = "All";
+      activeDetailId = null;
+      if (window.welcomeEarth && typeof window.welcomeEarth.clearSelection === "function") {
+        window.welcomeEarth.clearSelection();
+      }
       renderContinentFilters();
       renderCountriesGrid();
       showScreen("explore");
@@ -589,8 +613,13 @@
       btn.addEventListener("click", () => {
         playSound("click");
         activeContinent = btn.dataset.continent;
+        activeDetailId = null;
         renderContinentFilters();
         renderCountriesGrid();
+        if (window.welcomeEarth && typeof window.welcomeEarth.focusContinent === "function") {
+          window.welcomeEarth.focusContinent(activeContinent);
+        }
+        emitCompanion("CONTINENT_SELECTED", { continent: activeContinent });
       });
     });
   }
@@ -605,9 +634,10 @@
     grid.innerHTML = list
       .map((c) => {
         const visited = progress.exploredCountries.includes(c.id);
+        const selected = activeDetailId === c.id && currentScreen === "country-detail";
         return `
           <button
-            class="country-card"
+            class="country-card ${selected ? "is-selected" : ""}"
             type="button"
             data-country-id="${escapeHtml(c.id)}"
             style="background: linear-gradient(180deg, #ffffff 42%, ${c.cardBg} 100%);"
@@ -715,6 +745,9 @@
     `;
 
     showScreen("country-detail");
+    if (window.welcomeEarth && typeof window.welcomeEarth.focusCountry === "function") {
+      window.welcomeEarth.focusCountry(country.id, { openDetail: true });
+    }
     emitCompanion("COUNTRY_SELECTED", { countryId: country.id, countryName: country.name });
   }
 
@@ -1392,6 +1425,32 @@
     // Country detail prev/next
     $("btn-detail-prev").addEventListener("click", () => stepCountryDetail(-1));
     $("btn-detail-next").addEventListener("click", () => stepCountryDetail(1));
+
+    // Interactive 3D Globe buttons & clickable marker callback
+    const globeZoomIn = () => {
+      playSound("click");
+      window.welcomeEarth?.zoomBy(-0.75);
+    };
+    const globeZoomOut = () => {
+      playSound("click");
+      window.welcomeEarth?.zoomBy(0.75);
+    };
+    const globeReset = () => {
+      playSound("click");
+      window.welcomeEarth?.resetView();
+    };
+    $("btn-globe-zoom-in")?.addEventListener("click", globeZoomIn);
+    $("btn-globe-zoom-out")?.addEventListener("click", globeZoomOut);
+    $("btn-globe-reset")?.addEventListener("click", globeReset);
+    $("btn-detail-zoom-in")?.addEventListener("click", globeZoomIn);
+    $("btn-detail-zoom-out")?.addEventListener("click", globeZoomOut);
+    $("btn-detail-reset")?.addEventListener("click", globeReset);
+
+    window.onGlobeCountryClick = (countryId) => {
+      if (currentScreen !== "explore" && currentScreen !== "country-detail") return;
+      playSound("pop");
+      openCountryDetail(countryId);
+    };
 
     // Match category menu
     document.querySelectorAll(".cat-card[data-match-cat]").forEach((card) => {

@@ -38,6 +38,7 @@ export const EVENTS = Object.freeze({
   GAME_STARTED: "GAME_STARTED",
   SCREEN_CHANGED: "SCREEN_CHANGED",
   COUNTRY_SELECTED: "COUNTRY_SELECTED",
+  CONTINENT_SELECTED: "CONTINENT_SELECTED",
   CORRECT_MATCH: "CORRECT_MATCH",
   INCORRECT_MATCH: "INCORRECT_MATCH",
   CORRECT_ANSWER: "CORRECT_ANSWER",
@@ -647,7 +648,7 @@ export function emit(eventName, detail = {}) {
       say("Ready for an adventure? Let's explore!", {
         state: STATES.HAPPY,
         stateMs: 2400,
-        bubbleMs: 5500
+        bubbleMs: 0
       });
       break;
 
@@ -661,16 +662,16 @@ export function emit(eventName, detail = {}) {
           bubbleMs: 5500
         });
       } else if (scr === "dashboard") {
-        say("Pick a game card and let's go on an adventure!", {
+        say("Ready for an adventure? Let's explore!", {
           state: STATES.IDLE,
           stateMs: 0,
-          bubbleMs: 5000
+          bubbleMs: 0
         });
       } else if (scr === "explore") {
-        say("Tap any country card to open its passport!", {
+        say("Spin the globe and tap any glowing pin or country card!", {
           state: STATES.EXPLAINING,
           stateMs: 2200,
-          bubbleMs: 6000
+          bubbleMs: 0
         });
       } else if (scr === "match-menu") {
         say("Pick Flags, Animals, Birds, or Flowers to match!", {
@@ -702,12 +703,18 @@ export function emit(eventName, detail = {}) {
 
     case EVENTS.COUNTRY_SELECTED: {
       const c = getCountries().find((x) => x.id === detail.countryId);
-      if (c) {
+      if (c && c.exploroMessage) {
+        say(c.exploroMessage, {
+          state: STATES.HAPPY,
+          stateMs: 2400,
+          bubbleMs: 0
+        });
+      } else if (c) {
         const fact = c.facts[factCursor++ % c.facts.length];
         say(`Let's discover ${c.name}! ${fact}`, {
           state: STATES.EXPLAINING,
           stateMs: 2800,
-          bubbleMs: 7800
+          bubbleMs: 0
         });
       } else {
         say("Let's discover something amazing about this country!", {
@@ -716,6 +723,25 @@ export function emit(eventName, detail = {}) {
           bubbleMs: 6000
         });
       }
+      break;
+    }
+
+    case EVENTS.CONTINENT_SELECTED: {
+      const cont = detail.continent || "All";
+      const CONT_LINES = {
+        All: "Back to the whole planet! Spin around or pick any country!",
+        Asia: "Wow! We're exploring Asia—the biggest continent on Earth!",
+        "North America": "Off to North America! Can you spot Canada and the United States?",
+        "South America": "Let's travel to South America! Rainforest adventures await!",
+        Europe: "Hello, Europe! Let's find France and the United Kingdom!",
+        Africa: "Wow! We're exploring Africa! Look how brightly it glows!",
+        Oceania: "G'day, Oceania! Let's check out Australia and its sunny islands!"
+      };
+      say(CONT_LINES[cont] || `Let's explore ${cont}!`, {
+        state: cont === "All" ? STATES.EXPLAINING : STATES.HAPPY,
+        stateMs: 2200,
+        bubbleMs: 0
+      });
       break;
     }
 
@@ -992,9 +1018,44 @@ function answerQuestion(raw) {
 /* ===================================================
    PUBLIC API & INITIALIZATION
    =================================================== */
+function bindHubCardPreviews() {
+  const CARD_PREVIEWS = {
+    explore: { msg: "Let's discover amazing countries!", state: STATES.EXPLAINING },
+    "match-menu": { msg: "Can you match all the symbols?", state: STATES.EXPLAINING },
+    guess: { msg: "Let's see if you can guess the country!", state: STATES.THINKING },
+    challenge: { msg: "Ready for the ultimate challenge?", state: STATES.HAPPY }
+  };
+
+  let hoverTimer = null;
+  document.querySelectorAll(".mode-card[data-nav]").forEach((card) => {
+    const preview = CARD_PREVIEWS[card.dataset.nav];
+    if (!preview) return;
+    const show = () => {
+      if (getGameCtx().screen !== "dashboard") return;
+      if (hoverTimer) clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => {
+        if (getGameCtx().screen === "dashboard") {
+          say(preview.msg, { state: preview.state, stateMs: 2200, bubbleMs: 0 });
+        }
+      }, 110);
+    };
+    const clear = () => {
+      if (hoverTimer) {
+        clearTimeout(hoverTimer);
+        hoverTimer = null;
+      }
+    };
+    card.addEventListener("mouseenter", show);
+    card.addEventListener("focus", show);
+    card.addEventListener("mouseleave", clear);
+    card.addEventListener("blur", clear);
+  });
+}
+
 function init() {
   buildCompanionDOM();
   init3D();
+  bindHubCardPreviews();
   syncHintButton(getGameCtx().screen);
   emit(EVENTS.APP_WELCOME);
 }

@@ -79,6 +79,12 @@
   width: 100%;
   height: 100%;
   display: block;
+  transition: opacity 0.25s ease;
+}
+
+.welcome-earth-bg.is-earth-fallback .welcome-earth-canvas {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Hide the old pastel world map strictly on the Welcome screen */

@@ -1,0 +1,470 @@
+/* ===================================================
+   3D WORLD EXPLORATION HUB (Choose Your Adventure Page)
+   Active ONLY while body has .is-hub-space (Dashboard screen).
+   Reuses the exact same 3D Earth space backdrop as Welcome!
+   =================================================== */
+
+/* Hide old pastel map strictly on Dashboard Hub too */
+body.is-hub-space .world-backdrop {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ===================================================
+   FLOATING GLASS NAVIGATION BAR
+   =================================================== */
+body.is-hub-space .app-header {
+  padding: 12px 16px 4px;
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom: none;
+}
+
+body.is-hub-space .header-inner {
+  max-width: 1080px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: linear-gradient(
+    145deg,
+    rgba(244, 251, 255, 0.80) 0%,
+    rgba(216, 238, 255, 0.66) 100%
+  );
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1.5px solid rgba(146, 230, 255, 0.85);
+  box-shadow:
+    0 12px 32px rgba(6, 18, 52, 0.34),
+    0 0 20px rgba(101, 210, 255, 0.22),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85);
+}
+
+body.is-hub-space .brand-chip,
+body.is-hub-space .btn-icon-pill,
+body.is-hub-space .btn-audio {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(142, 224, 255, 0.65);
+  box-shadow: 0 3px 0 rgba(44, 158, 209, 0.22), 0 4px 12px rgba(8, 24, 62, 0.14);
+}
+
+/* ===================================================
+   HUB HEADING (Crisp luminous title over space Earth)
+   =================================================== */
+body.is-hub-space .page-intro {
+  margin-bottom: 18px;
+}
+
+body.is-hub-space .page-title {
+  color: #ffffff;
+  text-shadow:
+    0 3px 16px rgba(8, 20, 62, 0.6),
+    0 0 24px rgba(101, 210, 255, 0.35);
+}
+
+body.is-hub-space .page-subtitle {
+  color: #dff4ff;
+  text-shadow: 0 2px 10px rgba(8, 20, 62, 0.55);
+}
+
+/* ===================================================
+   FOUR FLOATING 3D GLASS STATISTICS INSTRUMENTS
+   =================================================== */
+body.is-hub-space .journey-strip {
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+body.is-hub-space .journey-chip {
+  position: relative;
+  border-radius: 22px;
+  background: linear-gradient(
+    150deg,
+    rgba(248, 253, 255, 0.84) 0%,
+    rgba(218, 239, 255, 0.68) 100%
+  );
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1.8px solid rgba(154, 230, 255, 0.82);
+  box-shadow:
+    0 12px 26px rgba(6, 18, 52, 0.28),
+    0 4px 0 rgba(70, 175, 230, 0.32),
+    inset 0 2px 1px rgba(255, 255, 255, 0.88);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+body.is-hub-space .journey-chip:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 16px 32px rgba(6, 18, 52, 0.34),
+    0 0 18px rgba(101, 210, 255, 0.38),
+    0 5px 0 rgba(70, 175, 230, 0.4),
+    inset 0 2px 1px rgba(255, 255, 255, 0.95);
+}
+
+body.is-hub-space .journey-chip.chip-blue { border-color: rgba(101, 199, 242, 0.95); }
+body.is-hub-space .journey-chip.chip-yellow { border-color: rgba(255, 209, 102, 0.95); }
+body.is-hub-space .journey-chip.chip-mint { border-color: rgba(110, 224, 178, 0.95); }
+body.is-hub-space .journey-chip.chip-lavender { border-color: rgba(205, 180, 219, 0.98); }
+
+body.is-hub-space .journey-chip strong {
+  color: #0e284c;
+}
+
+body.is-hub-space .journey-chip span {
+  color: #2f5574;
+}
+
+body.is-hub-space .journey-icon {
+  box-shadow: 0 4px 10px rgba(10, 28, 70, 0.1), inset 0 1.5px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* ===================================================
+   FOUR DIMENSIONAL FLOATING ADVENTURE PANELS
+   =================================================== */
+body.is-hub-space .mode-grid {
+  perspective: 1200px;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+body.is-hub-space .mode-card {
+  overflow: hidden;
+  border-radius: 30px;
+  border-width: 2px;
+  backdrop-filter: blur(18px) saturate(148%);
+  -webkit-backdrop-filter: blur(18px) saturate(148%);
+  transform-style: preserve-3d;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s ease,
+    border-color 0.2s ease,
+    filter 0.2s ease;
+  animation: hubCardFloat 6.8s ease-in-out infinite;
+}
+
+body.is-hub-space .mode-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(255, 255, 255, 0.08) 48%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Subtle thin secondary inner rim inside each floating panel */
+body.is-hub-space .mode-card::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 23px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+  z-index: 0;
+}
+
+body.is-hub-space .mode-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Staggered gentle hover-breathe so panels feel alive without distracting */
+body.is-hub-space .mode-explore {
+  animation-delay: 0s;
+  background: linear-gradient(148deg, rgba(226, 247, 255, 0.86) 0%, rgba(154, 224, 255, 0.76) 100%);
+  border-color: rgba(130, 224, 255, 0.95);
+  box-shadow:
+    0 8px 0 rgba(36, 148, 204, 0.82),
+    0 20px 38px rgba(6, 20, 56, 0.36),
+    0 0 24px rgba(101, 199, 242, 0.32),
+    inset 0 2px 1px rgba(255, 255, 255, 0.85);
+}
+
+body.is-hub-space .mode-match {
+  animation-delay: 0.7s;
+  background: linear-gradient(148deg, rgba(228, 253, 243, 0.86) 0%, rgba(164, 236, 207, 0.78) 100%);
+  border-color: rgba(126, 232, 188, 0.95);
+  box-shadow:
+    0 8px 0 rgba(56, 158, 120, 0.82),
+    0 20px 38px rgba(6, 20, 56, 0.36),
+    0 0 24px rgba(112, 224, 178, 0.3),
+    inset 0 2px 1px rgba(255, 255, 255, 0.85);
+}
+
+body.is-hub-space .mode-guess {
+  animation-delay: 1.4s;
+  background: linear-gradient(148deg, rgba(255, 236, 233, 0.88) 0%, rgba(255, 182, 174, 0.80) 100%);
+  border-color: rgba(255, 168, 158, 0.95);
+  box-shadow:
+    0 8px 0 rgba(212, 86, 76, 0.82),
+    0 20px 38px rgba(6, 20, 56, 0.36),
+    0 0 24px rgba(255, 138, 128, 0.32),
+    inset 0 2px 1px rgba(255, 255, 255, 0.85);
+}
+
+body.is-hub-space .mode-challenge {
+  animation-delay: 2.1s;
+  background: linear-gradient(148deg, rgba(246, 236, 255, 0.88) 0%, rgba(210, 184, 232, 0.80) 100%);
+  border-color: rgba(218, 192, 240, 0.96);
+  box-shadow:
+    0 8px 0 rgba(142, 108, 174, 0.84),
+    0 20px 38px rgba(6, 20, 56, 0.36),
+    0 0 24px rgba(205, 180, 219, 0.34),
+    inset 0 2px 1px rgba(255, 255, 255, 0.88);
+}
+
+@keyframes hubCardFloat {
+  0%, 100% { transform: translateY(0) rotateX(0.4deg); }
+  50% { transform: translateY(-4px) rotateX(0deg); }
+}
+
+/* Satisfying hover lift + glow intensify + subtle icon play */
+body.is-hub-space .mode-card:hover {
+  animation-play-state: paused;
+  transform: translateY(-8px) scale(1.015) rotateX(1.8deg);
+  filter: brightness(1.03);
+}
+
+body.is-hub-space .mode-explore:hover {
+  box-shadow:
+    0 12px 0 rgba(36, 148, 204, 0.9),
+    0 26px 46px rgba(6, 20, 56, 0.42),
+    0 0 34px rgba(101, 214, 255, 0.56),
+    inset 0 2px 1px rgba(255, 255, 255, 0.95);
+}
+
+body.is-hub-space .mode-match:hover {
+  box-shadow:
+    0 12px 0 rgba(56, 158, 120, 0.9),
+    0 26px 46px rgba(6, 20, 56, 0.42),
+    0 0 34px rgba(120, 236, 188, 0.52),
+    inset 0 2px 1px rgba(255, 255, 255, 0.95);
+}
+
+body.is-hub-space .mode-guess:hover {
+  box-shadow:
+    0 12px 0 rgba(212, 86, 76, 0.9),
+    0 26px 46px rgba(6, 20, 56, 0.42),
+    0 0 34px rgba(255, 150, 140, 0.55),
+    inset 0 2px 1px rgba(255, 255, 255, 0.95);
+}
+
+body.is-hub-space .mode-challenge:hover {
+  box-shadow:
+    0 12px 0 rgba(142, 108, 174, 0.9),
+    0 26px 46px rgba(6, 20, 56, 0.42),
+    0 0 34px rgba(218, 188, 246, 0.56),
+    inset 0 2px 1px rgba(255, 255, 255, 0.95);
+}
+
+body.is-hub-space .mode-card:active {
+  transform: translateY(3px) scale(0.99);
+}
+
+body.is-hub-space .mode-title {
+  color: #0e284c;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+body.is-hub-space .mode-desc {
+  color: #26425d;
+}
+
+body.is-hub-space .mode-cta {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 0 rgba(18, 48, 86, 0.14), 0 6px 14px rgba(10, 28, 68, 0.12);
+  color: #0e284c;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+body.is-hub-space .mode-card:hover .mode-cta {
+  transform: translateX(3px);
+}
+
+body.is-hub-space .mode-emoji-bubble {
+  background: linear-gradient(155deg, #ffffff 0%, #f0f9ff 100%);
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 8px 18px rgba(10, 28, 70, 0.12), inset 0 2px 0 #ffffff;
+}
+
+/* Decorative floating themed artwork inside each panel */
+.hub-card-art {
+  display: none;
+}
+
+body.is-hub-space .hub-card-art {
+  display: block;
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  z-index: 1 !important;
+  pointer-events: none;
+  opacity: 0.9;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.is-hub-space .mode-card:hover .hub-card-art {
+  transform: translateY(-6px) rotate(4deg) scale(1.06);
+}
+
+.hub-mini-flag {
+  position: absolute;
+  width: 52px;
+  border-radius: 7px;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 6px 14px rgba(10, 28, 68, 0.2);
+}
+
+.hub-flag-a {
+  right: 26px;
+  bottom: 8px;
+  transform: rotate(-10deg);
+}
+
+.hub-flag-b {
+  right: 0;
+  bottom: 24px;
+  transform: rotate(12deg);
+}
+
+.hub-art-globe {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  font-size: 2.7rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.38);
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 0 18px rgba(101, 214, 255, 0.45);
+}
+
+.hub-art-puzzle {
+  position: relative;
+  width: 74px;
+  height: 62px;
+}
+
+.hub-puz {
+  position: absolute;
+  font-size: 2.15rem;
+  filter: drop-shadow(0 6px 10px rgba(20, 90, 62, 0.22));
+}
+.hub-puz-1 { right: 26px; bottom: 0; transform: rotate(-12deg); }
+.hub-puz-2 { right: 0; bottom: 18px; transform: rotate(16deg); font-size: 1.7rem; opacity: 0.9; }
+
+.hub-art-flags {
+  position: relative;
+  width: 88px;
+  height: 66px;
+}
+
+.hub-art-trophy {
+  position: relative;
+  width: 76px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+}
+
+.hub-trop-main {
+  font-size: 2.8rem;
+  filter: drop-shadow(0 8px 14px rgba(110, 65, 145, 0.28));
+}
+
+.hub-trop-star {
+  position: absolute;
+  font-size: 1.15rem;
+}
+.hub-trop-s1 { top: -2px; right: 2px; }
+.hub-trop-s2 { bottom: 6px; left: 0; font-size: 0.95rem; }
+
+/* Badges Preview Panel — matching frosted glass */
+body.is-hub-space .badges-preview-panel {
+  background: linear-gradient(
+    150deg,
+    rgba(248, 253, 255, 0.80) 0%,
+    rgba(220, 238, 255, 0.66) 100%
+  );
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1.8px solid rgba(154, 230, 255, 0.82);
+  box-shadow:
+    0 14px 34px rgba(6, 18, 52, 0.3),
+    inset 0 2px 1px rgba(255, 255, 255, 0.86);
+}
+
+body.is-hub-space .badges-preview-head h3 {
+  color: #0e284c;
+}
+
+body.is-hub-space .badge-mini {
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(118, 178, 214, 0.55);
+}
+
+body.is-hub-space .badge-mini.is-earned {
+  background: linear-gradient(155deg, #fff9e3 0%, #ffe8a3 100%);
+  border-color: #ffd166;
+}
+
+/* ===================================================
+   EXPLORO — Floating Holographic Platform on Hub
+   =================================================== */
+body.is-hub-space .we-ground-shadow {
+  width: 96px;
+  height: 18px;
+  bottom: 2px;
+  background:
+    radial-gradient(ellipse, rgba(210, 246, 255, 0.95) 0%, rgba(101, 208, 255, 0.72) 48%, rgba(162, 130, 255, 0.25) 75%, transparent 100%);
+  border: 1.5px solid rgba(176, 238, 255, 0.9);
+  box-shadow:
+    0 0 18px rgba(101, 214, 255, 0.72),
+    0 6px 18px rgba(8, 22, 62, 0.45);
+}
+
+body.is-hub-space .we-bubble {
+  border-color: #7cd4ff;
+  box-shadow:
+    0 12px 28px rgba(6, 18, 52, 0.4),
+    0 0 18px rgba(101, 210, 255, 0.3);
+}
+
+body.is-hub-space .we-nameplate {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: #7cd4ff;
+  box-shadow: 0 4px 14px rgba(8, 22, 62, 0.35);
+}
+
+/* Responsive Hub Adjustments */
+@media (max-width: 640px) {
+  body.is-hub-space .app-header {
+    padding: 8px 10px 2px;
+  }
+
+  body.is-hub-space .header-inner {
+    padding: 6px 9px;
+    border-radius: 22px;
+  }
+
+  body.is-hub-space .hub-card-art {
+    right: 12px;
+    bottom: 12px;
+    transform: scale(0.84);
+    transform-origin: bottom right;
+  }
+
+  body.is-hub-space .mode-card:hover .hub-card-art {
+    transform: scale(0.88) translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.is-hub-space .mode-card {
+    animation: none !important;
+  }
+}
