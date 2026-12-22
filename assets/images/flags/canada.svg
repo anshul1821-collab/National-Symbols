@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" role="img" aria-label="canada flag">
+  <rect width="300" height="200" fill="#FFFFFF"/>
+  <rect width="75" height="200" x="0" fill="#FF0000"/>
+  <rect width="75" height="200" x="225" fill="#FF0000"/>
+  <path d="M150,40 L141,60 L127,54 L133,84 L112,67 L107,77 L88,71 L96,95 L87,101 L114,123 L109,135 L146,130 L144,162 L156,162 L154,130 L191,135 L186,123 L213,101 L204,95 L212,71 L193,77 L188,67 L167,84 L173,54 L159,60 Z" fill="#FF0000"/>
+</svg>

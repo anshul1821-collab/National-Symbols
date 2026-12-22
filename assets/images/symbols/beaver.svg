@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="beaver">
+  <defs>
+    <radialGradient id="bv-head" cx="45%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#B07A4E"/>
+      <stop offset="100%" stop-color="#87542F"/>
+    </radialGradient>
+    <radialGradient id="bv-body" cx="45%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#A67045"/>
+      <stop offset="100%" stop-color="#7B4B28"/>
+    </radialGradient>
+  </defs>
+  <!-- Broad flat cross-hatched tail -->
+  <g transform="rotate(24 166 168)">
+    <ellipse cx="172" cy="168" rx="40" ry="20" fill="#7D5A44" stroke="#4A3123" stroke-width="5"/>
+    <path d="M142,162 L198,176 M140,173 L194,160 M155,151 L178,185 M172,149 L190,181 M154,183 L172,150" stroke="#4A3123" stroke-width="2.2" opacity="0.55" stroke-linecap="round"/>
+  </g>
+  <!-- Cute back paws -->
+  <ellipse cx="86" cy="202" rx="18" ry="10" fill="#6F4427" stroke="#4A3123" stroke-width="4.5"/>
+  <ellipse cx="144" cy="202" rx="18" ry="10" fill="#6F4427" stroke="#4A3123" stroke-width="4.5"/>
+  <!-- Plump rounded body -->
+  <ellipse cx="115" cy="158" rx="50" ry="48" fill="url(#bv-body)" stroke="#4A3123" stroke-width="5"/>
+  <!-- Soft cream belly -->
+  <ellipse cx="115" cy="166" rx="31" ry="33" fill="#E8C9A1" stroke="none"/>
+  <!-- Tiny leaf twig held in paws -->
+  <path d="M90,152 Q122,144 150,136" stroke="#6B4423" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+  <path d="M146,138 C154,120 172,118 175,134 C162,142 152,142 146,138 Z" fill="#6AC36D" stroke="#4A3123" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M135,140 C134,124 148,116 155,127 C148,136 140,140 135,140 Z" fill="#8CD87E" stroke="#4A3123" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Front paws hugging twig -->
+  <ellipse cx="94" cy="156" rx="11" ry="14" transform="rotate(-18 94 156)" fill="#8B5A36" stroke="#4A3123" stroke-width="4"/>
+  <ellipse cx="136" cy="153" rx="11" ry="14" transform="rotate(18 136 153)" fill="#8B5A36" stroke="#4A3123" stroke-width="4"/>
+  <!-- Round ears -->
+  <circle cx="72" cy="64" r="14" fill="#8B5A36" stroke="#4A3123" stroke-width="5"/>
+  <circle cx="72" cy="64" r="7" fill="#D49B7E"/>
+  <circle cx="158" cy="64" r="14" fill="#8B5A36" stroke="#4A3123" stroke-width="5"/>
+  <circle cx="158" cy="64" r="7" fill="#D49B7E"/>
+  <!-- Head -->
+  <ellipse cx="115" cy="94" rx="52" ry="44" fill="url(#bv-head)" stroke="#4A3123" stroke-width="5"/>
+  <!-- Cute tufts on top -->
+  <path d="M104,52 Q115,40 126,52" fill="#A06B43" stroke="#4A3123" stroke-width="4" stroke-linecap="round"/>
+  <!-- Light muzzle cheeks -->
+  <ellipse cx="101" cy="111" rx="18" ry="13" fill="#F0D8B8" stroke="#4A3123" stroke-width="3.5"/>
+  <ellipse cx="129" cy="111" rx="18" ry="13" fill="#F0D8B8" stroke="#4A3123" stroke-width="3.5"/>
+  <!-- Iconic front buck teeth -->
+  <rect x="107" y="118" width="8" height="13" rx="2.5" fill="#FFFDF6" stroke="#4A3123" stroke-width="3"/>
+  <rect x="115" y="118" width="8" height="13" rx="2.5" fill="#FFFDF6" stroke="#4A3123" stroke-width="3"/>
+  <!-- Smile line & nose -->
+  <ellipse cx="115" cy="100" rx="10" ry="7.5" fill="#4A3123"/>
+  <ellipse cx="112" cy="97.5" rx="3" ry="1.8" fill="#8C6E5A"/>
+  <!-- Eyes -->
+  <circle cx="94" cy="88" r="9.5" fill="#2E1D15"/>
+  <circle cx="97" cy="85" r="3.4" fill="#FFFFFF"/>
+  <circle cx="91" cy="91" r="1.4" fill="#FFFFFF"/>
+  <circle cx="136" cy="88" r="9.5" fill="#2E1D15"/>
+  <circle cx="139" cy="85" r="3.4" fill="#FFFFFF"/>
+  <circle cx="133" cy="91" r="1.4" fill="#FFFFFF"/>
+  <!-- Rosy cheeks -->
+  <ellipse cx="77" cy="104" rx="9" ry="5.5" fill="#F49A9A" opacity="0.72"/>
+  <ellipse cx="153" cy="104" rx="9" ry="5.5" fill="#F49A9A" opacity="0.72"/>
+</svg>

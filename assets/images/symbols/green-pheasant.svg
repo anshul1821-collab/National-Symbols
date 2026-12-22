@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="green-pheasant">
+  <defs>
+    <linearGradient id="gp-body" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2FA67E"/>
+      <stop offset="100%" stop-color="#196654"/>
+    </linearGradient>
+    <linearGradient id="gp-neck" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2C7AB5"/>
+      <stop offset="100%" stop-color="#1D8A6B"/>
+    </linearGradient>
+  </defs>
+  <!-- Long tapering striped tail -->
+  <path d="M142,140 C176,120 218,96 226,88 C210,118 178,144 148,158 Z" fill="#9E825E" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M168,128 l6,12 M184,116 l6,12 M198,104 l6,10" stroke="#4A3123" stroke-width="2.8" stroke-linecap="round" opacity="0.55"/>
+  <!-- Legs -->
+  <path d="M100,174 v28 M90,202 h20 M128,174 v28 M118,202 h20" stroke="#9C8F82" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- Iridescent dark-green body -->
+  <ellipse cx="116" cy="148" rx="46" ry="32" fill="url(#gp-body)" stroke="#4A3123" stroke-width="5"/>
+  <!-- Teal chest & neck -->
+  <path d="M68,94 C64,64 106,56 112,86 C118,112 118,136 96,144 C76,150 70,122 68,94 Z" fill="url(#gp-neck)" stroke="#4A3123" stroke-width="5"/>
+  <!-- Wing with warm golden-brown patterned feathers -->
+  <path d="M100,134 C128,122 158,134 150,156 C132,168 100,162 100,134 Z" fill="#8C6D46" stroke="#4A3123" stroke-width="4.5"/>
+  <path d="M110,144 q10,-6 18,0 M124,152 q8,-5 16,0" fill="none" stroke="#E5C88B" stroke-width="3" stroke-linecap="round"/>
+  <!-- Distinct bright coral-red face patch -->
+  <ellipse cx="80" cy="80" rx="16" ry="11" fill="#E84E45" stroke="#4A3123" stroke-width="3"/>
+  <!-- Pale beak -->
+  <path d="M66,78 L46,84 L66,90 Z" fill="#EAD6A8" stroke="#4A3123" stroke-width="3.8" stroke-linejoin="round"/>
+  <!-- Eye -->
+  <circle cx="80" cy="79" r="6.5" fill="#2E1D15"/>
+  <circle cx="82" cy="77" r="2.2" fill="#FFFFFF"/>
+</svg>

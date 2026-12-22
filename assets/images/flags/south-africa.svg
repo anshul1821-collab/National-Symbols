@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" role="img" aria-label="south-africa flag">
+  <defs><clipPath id="sa-box"><rect width="300" height="200"/></clipPath></defs>
+  <g clip-path="url(#sa-box)">
+    <rect width="300" height="100" y="0" fill="#DE3831"/>
+    <rect width="300" height="100" y="100" fill="#002395"/>
+    <path d="M0,0 L120,100 L0,200" fill="none" stroke="#FFFFFF" stroke-width="86"/>
+    <path d="M100,100 H300" stroke="#FFFFFF" stroke-width="66"/>
+    <path d="M0,0 L120,100 L0,200" fill="none" stroke="#007749" stroke-width="60"/>
+    <path d="M98,100 H300" stroke="#007749" stroke-width="42"/>
+    <polygon points="0,24 91,100 0,176" fill="#000000" stroke="#FFB612" stroke-width="14"/>
+  </g>
+</svg>

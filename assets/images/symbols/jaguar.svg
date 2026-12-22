@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="jaguar">
+  <defs>
+    <radialGradient id="jg-head" cx="45%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FFD468"/>
+      <stop offset="100%" stop-color="#EBA329"/>
+    </radialGradient>
+    <radialGradient id="jg-body" cx="45%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#FFCA57"/>
+      <stop offset="100%" stop-color="#E39720"/>
+    </radialGradient>
+  </defs>
+  <!-- Curled golden tail with dark tip & spots -->
+  <path d="M150,185 C195,190 212,155 198,128 C192,116 178,122 184,134 C190,148 184,166 156,166" fill="#F6BC45" stroke="#4A3123" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="195" cy="133" r="5" fill="#4A3123"/>
+  <circle cx="195" cy="153" r="4" fill="#4A3123"/>
+  <!-- Body -->
+  <ellipse cx="118" cy="160" rx="46" ry="44" fill="url(#jg-body)" stroke="#4A3123" stroke-width="5"/>
+  <!-- Cream chest -->
+  <ellipse cx="118" cy="165" rx="25" ry="30" fill="#FFF2CE"/>
+  <!-- Rosette spots on body -->
+  <circle cx="88" cy="152" r="7.2" fill="none" stroke="#4A3123" stroke-width="3.2" stroke-dasharray="6 2.5"/><circle cx="88" cy="152" r="1.9" fill="#4A3123"/>
+  <circle cx="148" cy="150" r="7.2" fill="none" stroke="#4A3123" stroke-width="3.2" stroke-dasharray="6 2.5"/><circle cx="148" cy="150" r="1.9" fill="#4A3123"/>
+  <circle cx="84" cy="174" r="6.2" fill="none" stroke="#4A3123" stroke-width="3.2" stroke-dasharray="6 2.5"/><circle cx="84" cy="174" r="1.6" fill="#4A3123"/>
+  <circle cx="152" cy="174" r="6.2" fill="none" stroke="#4A3123" stroke-width="3.2" stroke-dasharray="6 2.5"/><circle cx="152" cy="174" r="1.6" fill="#4A3123"/>
+  <!-- Paws -->
+  <ellipse cx="96" cy="198" rx="14" ry="11" fill="#F6BC45" stroke="#4A3123" stroke-width="4.5"/>
+  <ellipse cx="140" cy="198" rx="14" ry="11" fill="#F6BC45" stroke="#4A3123" stroke-width="4.5"/>
+  <path d="M92,199 v6 M100,199 v6 M136,199 v6 M144,199 v6" stroke="#4A3123" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Round ears -->
+  <circle cx="76" cy="60" r="15" fill="#F6BC45" stroke="#4A3123" stroke-width="5"/>
+  <circle cx="76" cy="60" r="8" fill="#F7C2B4"/>
+  <circle cx="160" cy="60" r="15" fill="#F6BC45" stroke="#4A3123" stroke-width="5"/>
+  <circle cx="160" cy="60" r="8" fill="#F7C2B4"/>
+  <!-- Cute fluffy head -->
+  <ellipse cx="118" cy="96" rx="54" ry="45" fill="url(#jg-head)" stroke="#4A3123" stroke-width="5"/>
+  <!-- Forehead rosettes -->
+  <circle cx="118" cy="66" r="6.0" fill="none" stroke="#4A3123" stroke-width="3.2" stroke-dasharray="6 2.5"/><circle cx="118" cy="66" r="1.6" fill="#4A3123"/>
+  <circle cx="96" cy="68" r="3.8" fill="#4A3123"/>
+  <circle cx="140" cy="68" r="3.8" fill="#4A3123"/>
+  <circle cx="78" cy="88" r="3.4" fill="#4A3123"/>
+  <circle cx="158" cy="88" r="3.4" fill="#4A3123"/>
+  <!-- Muzzle & smile -->
+  <ellipse cx="118" cy="113" rx="22" ry="16" fill="#FFF2CE" stroke="#4A3123" stroke-width="3"/>
+  <path d="M110,104 L126,104 L118,113 Z" fill="#E68B82" stroke="#4A3123" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M118,113 Q109,122 104,117 M118,113 Q127,122 132,117" fill="none" stroke="#4A3123" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- Eyes -->
+  <circle cx="96" cy="92" r="9.5" fill="#2E1D15"/>
+  <circle cx="99" cy="89" r="3.4" fill="#FFFFFF"/>
+  <circle cx="140" cy="92" r="9.5" fill="#2E1D15"/>
+  <circle cx="143" cy="89" r="3.4" fill="#FFFFFF"/>
+  <!-- Whiskers -->
+  <path d="M84,111 L68,108 M84,117 L69,121 M152,111 L168,108 M152,117 L167,121" stroke="#4A3123" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Rosy cheeks -->
+  <ellipse cx="80" cy="105" rx="8" ry="5" fill="#F49A9A" opacity="0.65"/>
+  <ellipse cx="156" cy="105" rx="8" ry="5" fill="#F49A9A" opacity="0.65"/>
+</svg>

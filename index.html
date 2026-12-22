@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Symbols of the World 🌍 — Explore Countries &amp; National Symbols</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Soft pastel world-map backdrop layer -->
+  <div class="world-backdrop" aria-hidden="true">
+    <svg class="world-map-svg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice">
+      <g fill="#E4F2EC" opacity="0.72">
+        <!-- Simplified friendly rounded continents -->
+        <path d="M120,130 C165,95 255,95 295,140 C318,165 295,215 265,235 C235,255 215,280 185,270 C150,255 110,210 105,175 Z" />
+        <path d="M240,295 C280,285 320,315 330,360 C340,405 315,470 285,495 C260,505 245,455 240,405 C232,355 220,310 240,295 Z" />
+        <path d="M490,115 C555,95 625,105 645,145 C660,175 630,210 590,215 C545,220 495,205 480,175 C468,150 470,125 490,115 Z" />
+        <path d="M510,235 C565,225 635,240 655,295 C675,355 645,450 595,465 C550,475 515,425 505,365 C495,305 480,250 510,235 Z" />
+        <path d="M675,115 C775,90 925,105 975,165 C1010,205 985,270 930,290 C875,310 805,325 750,300 C695,275 655,235 650,185 C648,150 652,125 675,115 Z" />
+        <path d="M895,355 C955,345 1030,365 1045,415 C1058,455 1020,490 965,485 C910,480 875,445 875,405 C875,378 880,360 895,355 Z" />
+        <circle cx="1015" cy="240" r="18" />
+        <circle cx="1085" cy="465" r="12" />
+      </g>
+      <!-- Dotted flight arcs -->
+      <g fill="none" stroke="#65C7F2" stroke-width="2.5" stroke-dasharray="6 9" opacity="0.35">
+        <path d="M235,175 Q410,95 545,155" />
+        <path d="M580,160 Q710,120 845,195" />
+        <path d="M870,220 Q950,295 960,380" />
+        <path d="M295,355 Q420,415 540,340" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- Celebratory confetti canvas -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Floating badge unlock toast -->
+  <div id="badge-toast" class="badge-toast" role="status" aria-live="polite" hidden>
+    <span class="badge-toast-icon" id="badge-toast-icon">🏆</span>
+    <div class="badge-toast-text">
+      <strong id="badge-toast-title">Badge Unlocked!</strong>
+      <span id="badge-toast-sub">World Explorer</span>
+    </div>
+  </div>
+
+  <!-- Top Navigation & Reward HUD (visible on Dashboard & game modes) -->
+  <header id="app-header" class="app-header" hidden>
+    <div class="header-inner">
+      <div class="header-left">
+        <button id="btn-header-back" class="btn-icon-pill btn-back" type="button" aria-label="Go back">
+          <span aria-hidden="true">←</span>
+          <span class="btn-back-label">Back</span>
+        </button>
+        <button id="btn-logo-home" class="brand-chip" type="button" aria-label="Go to Dashboard">
+          <span class="brand-globe" aria-hidden="true">🌍</span>
+          <span class="brand-name">Symbols of the World</span>
+        </button>
+      </div>
+
+      <div class="header-stats">
+        <div class="stat-pill stat-stars" title="Total points earned">
+          <span aria-hidden="true">⭐</span>
+          <span id="hud-score">0</span>
+        </div>
+        <button id="btn-open-badges" class="stat-pill stat-badges" type="button" title="View your badges and progress">
+          <span aria-hidden="true">🏅</span>
+          <span id="hud-badges">0/5</span>
+        </button>
+        <button id="btn-toggle-music" class="btn-audio" type="button" aria-label="Toggle background music" aria-pressed="false" title="Music Off">
+          <span id="music-icon" aria-hidden="true">🎵</span>
+          <span class="audio-slash" id="music-slash" aria-hidden="true"></span>
+        </button>
+        <button id="btn-toggle-sfx" class="btn-audio" type="button" aria-label="Toggle sound effects" aria-pressed="true" title="Sounds On">
+          <span id="sfx-icon" aria-hidden="true">🔊</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app-main" class="app-main">
+    <!-- ===================================================
+         1. WELCOME SCREEN
+         =================================================== -->
+    <section id="screen-welcome" class="screen screen-welcome is-active" aria-label="Welcome">
+      <!-- Floating audio buttons on welcome screen too -->
+      <div class="welcome-audio-bar">
+        <button id="btn-welcome-music" class="btn-audio" type="button" aria-label="Toggle background music" aria-pressed="false" title="Music Off">
+          <span aria-hidden="true">🎵</span>
+          <span class="audio-slash" id="welcome-music-slash" aria-hidden="true"></span>
+        </button>
+        <button id="btn-welcome-sfx" class="btn-audio" type="button" aria-label="Toggle sound effects" aria-pressed="true" title="Sounds On">
+          <span id="welcome-sfx-icon" aria-hidden="true">🔊</span>
+        </button>
+      </div>
+
+      <!-- Animated floating decorations around the hero -->
+      <div class="floating-elements" aria-hidden="true">
+        <div class="float-chip float-flag-1">
+          <img src="assets/images/flags/india.svg" alt="" />
+        </div>
+        <div class="float-chip float-flag-2">
+          <img src="assets/images/flags/brazil.svg" alt="" />
+        </div>
+        <div class="float-chip float-flag-3">
+          <img src="assets/images/flags/japan.svg" alt="" />
+        </div>
+        <div class="float-chip float-flag-4">
+          <img src="assets/images/flags/south-africa.svg" alt="" />
+        </div>
+        <div class="float-chip float-flag-5">
+          <img src="assets/images/flags/canada.svg" alt="" />
+        </div>
+        <div class="float-chip float-flag-6">
+          <img src="assets/images/flags/france.svg" alt="" />
+        </div>
+        <div class="float-cloud float-cloud-1">☁️</div>
+        <div class="float-cloud float-cloud-2">☁️</div>
+        <div class="float-star float-star-1">✨</div>
+        <div class="float-star float-star-2">⭐</div>
+        <div class="float-star float-star-3">🌟</div>
+        <div class="float-critter float-critter-1">
+          <img src="assets/images/symbols/panda.jpg" alt="" onerror="this.style.display='none'" />
+        </div>
+        <div class="float-critter float-critter-2">
+          <img src="assets/images/symbols/peacock.jpg" alt="" onerror="this.style.display='none'" />
+        </div>
+      </div>
+
+      <div class="welcome-card">
+        <div class="welcome-eyebrow">Junior Explorer Edition · Ages 7–10</div>
+
+        <h1 class="welcome-title">
+          SYMBOLS OF THE <span class="title-keep">WORLD <span class="title-globe" aria-hidden="true">🌍</span></span>
+        </h1>
+
+        <p class="welcome-subtitle">
+          Explore Countries. Discover Symbols. Learn the World!
+        </p>
+
+        <div class="hero-globe-wrap">
+          <div class="hero-ring hero-ring-outer" aria-hidden="true"></div>
+          <div class="hero-ring hero-ring-inner" aria-hidden="true"></div>
+          <img
+            id="hero-globe-img"
+            class="hero-globe-img"
+            src="assets/images/hero-globe.jpg"
+            alt="Colourful illustrated Earth globe with a flying airplane and stars"
+          />
+        </div>
+
+        <div class="welcome-actions">
+          <button id="btn-start-explore" class="btn btn-primary btn-xl" type="button">
+            <span>🚀</span>
+            <span>LET'S EXPLORE!</span>
+          </button>
+          <button id="btn-how-to-play" class="btn btn-sunny btn-lg" type="button">
+            <span>📖</span>
+            <span>HOW TO PLAY</span>
+          </button>
+        </div>
+
+        <p class="welcome-motto">
+          “One Planet. Many Countries. Endless Discoveries!”
+        </p>
+      </div>
+    </section>
+
+    <!-- ===================================================
+         2. MAIN GAME DASHBOARD
+         =================================================== -->
+    <section id="screen-dashboard" class="screen screen-dashboard" aria-label="Game Dashboard" hidden>
+      <div class="page-intro">
+        <h2 class="page-title">Choose Your Adventure!</h2>
+        <p class="page-subtitle">Pick a fun activity to discover countries and their special symbols.</p>
+      </div>
+
+      <!-- Friendly quick-progress strip -->
+      <div class="journey-strip" role="region" aria-label="Your progress">
+        <div class="journey-chip chip-blue">
+          <span class="journey-icon" aria-hidden="true">🧭</span>
+          <div>
+            <strong id="dash-explored-count">0/10</strong>
+            <span>Explored</span>
+          </div>
+        </div>
+        <div class="journey-chip chip-yellow">
+          <span class="journey-icon" aria-hidden="true">🏆</span>
+          <div>
+            <strong id="dash-best-score">0</strong>
+            <span>Best Score</span>
+          </div>
+        </div>
+        <div class="journey-chip chip-mint">
+          <span class="journey-icon" aria-hidden="true">🧩</span>
+          <div>
+            <strong id="dash-matches-count">0/4</strong>
+            <span>Matches Done</span>
+          </div>
+        </div>
+        <div class="journey-chip chip-lavender">
+          <span class="journey-icon" aria-hidden="true">⭐</span>
+          <div>
+            <strong id="dash-total-points">0</strong>
+            <span>Total Points</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Four large interactive game cards -->
+      <div class="mode-grid">
+        <button class="mode-card mode-explore" data-nav="explore" type="button">
+          <div class="mode-card-top">
+            <div class="mode-emoji-bubble" aria-hidden="true">🌎</div>
+            <span class="mode-tag" id="tag-explore">10 Countries</span>
+          </div>
+          <h3 class="mode-title">EXPLORE COUNTRIES</h3>
+          <p class="mode-desc">Discover countries and their national symbols.</p>
+          <span class="mode-cta">Open World Atlas →</span>
+        </button>
+
+        <button class="mode-card mode-match" data-nav="match-menu" type="button">
+          <div class="mode-card-top">
+            <div class="mode-emoji-bubble" aria-hidden="true">🧩</div>
+            <span class="mode-tag" id="tag-match">4 Categories</span>
+          </div>
+          <h3 class="mode-title">MATCH THE SYMBOLS</h3>
+          <p class="mode-desc">Match flags, animals, birds and flowers with their countries.</p>
+          <span class="mode-cta">Start Matching →</span>
+        </button>
+
+        <button class="mode-card mode-guess" data-nav="guess" type="button">
+          <div class="mode-card-top">
+            <div class="mode-emoji-bubble" aria-hidden="true">🚩</div>
+            <span class="mode-tag" id="tag-guess">Quick Quiz</span>
+          </div>
+          <h3 class="mode-title">GUESS THE COUNTRY</h3>
+          <p class="mode-desc">Identify countries from their national symbols.</p>
+          <span class="mode-cta">Play Quiz →</span>
+        </button>
+
+        <button class="mode-card mode-challenge" data-nav="challenge" type="button">
+          <div class="mode-card-top">
+            <div class="mode-emoji-bubble" aria-hidden="true">🏆</div>
+            <span class="mode-tag" id="tag-challenge">10 Questions</span>
+          </div>
+          <h3 class="mode-title">WORLD CHALLENGE</h3>
+          <p class="mode-desc">Test your knowledge with fun questions.</p>
+          <span class="mode-cta">Take Challenge →</span>
+        </button>
+      </div>
+
+      <!-- Compact Trophy Shelf preview -->
+      <div class="badges-preview-panel">
+        <div class="badges-preview-head">
+          <h3>Your Explorer Badges</h3>
+          <button id="btn-view-all-badges" class="btn-link" type="button">See Details</button>
+        </div>
+        <div id="dashboard-badges-row" class="badges-mini-row"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================
+         3. MODE 1: EXPLORE COUNTRIES
+         =================================================== -->
+    <section id="screen-explore" class="screen screen-explore" aria-label="Explore Countries" hidden>
+      <div class="page-intro">
+        <h2 class="page-title">🌎 Explore Countries</h2>
+        <p class="page-subtitle">Tap any country card to visit its symbols and fun facts!</p>
+      </div>
+
+      <div id="continent-filters" class="filter-pills" role="group" aria-label="Filter by continent"></div>
+
+      <div id="countries-grid" class="countries-grid"></div>
+    </section>
+
+    <!-- ===================================================
+         3B. COUNTRY DETAIL PAGE (Passport)
+         =================================================== -->
+    <section id="screen-country-detail" class="screen screen-detail" aria-label="Country Details" hidden>
+      <div class="detail-nav-bar">
+        <button id="btn-detail-prev" class="btn btn-soft btn-sm" type="button">← Previous</button>
+        <span id="detail-counter" class="detail-counter">1 of 10</span>
+        <button id="btn-detail-next" class="btn btn-soft btn-sm" type="button">Next →</button>
+      </div>
+
+      <article id="country-detail-content" class="country-detail-shell"></article>
+    </section>
+
+    <!-- ===================================================
+         4. MODE 2: MATCH THE SYMBOLS — CATEGORY MENU
+         =================================================== -->
+    <section id="screen-match-menu" class="screen screen-match-menu" aria-label="Match the Symbols Categories" hidden>
+      <div class="page-intro">
+        <h2 class="page-title">🧩 Match the Symbols!</h2>
+        <p class="page-subtitle">Choose a category below and match each picture with the right country.</p>
+      </div>
+
+      <div class="match-cat-grid">
+        <button class="cat-card cat-flags" data-match-cat="flags" type="button">
+          <div class="cat-card-icon" aria-hidden="true">🚩</div>
+          <h3 class="cat-card-title">MATCH FLAGS</h3>
+          <p class="cat-card-desc">Match colourful national flags with their countries.</p>
+          <span class="cat-meta">10 countries · 4 per round</span>
+          <span class="cat-done-pill" id="match-done-flags" hidden>✓ Completed</span>
+        </button>
+
+        <button class="cat-card cat-animals" data-match-cat="animals" type="button">
+          <div class="cat-card-icon" aria-hidden="true">🐾</div>
+          <h3 class="cat-card-title">MATCH ANIMALS</h3>
+          <p class="cat-card-desc">Match official and traditional animals with their homes.</p>
+          <span class="cat-meta">10 countries · 4 per round</span>
+          <span class="cat-done-pill" id="match-done-animals" hidden>✓ Completed</span>
+        </button>
+
+        <button class="cat-card cat-birds" data-match-cat="birds" type="button">
+          <div class="cat-card-icon" aria-hidden="true">🦜</div>
+          <h3 class="cat-card-title">MATCH BIRDS</h3>
+          <p class="cat-card-desc">Match famous birds with the countries they represent.</p>
+          <span class="cat-meta">8 verified birds · 4 per round</span>
+          <span class="cat-done-pill" id="match-done-birds" hidden>✓ Completed</span>
+        </button>
+
+        <button class="cat-card cat-flowers" data-match-cat="flowers" type="button">
+          <div class="cat-card-icon" aria-hidden="true">🌸</div>
+          <h3 class="cat-card-title">MATCH FLOWERS</h3>
+          <p class="cat-card-desc">Match special blossoms with their countries.</p>
+          <span class="cat-meta">8 verified flowers · 4 per round</span>
+          <span class="cat-done-pill" id="match-done-flowers" hidden>✓ Completed</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================
+         4B. MODE 2: MATCH THE SYMBOLS — GAME BOARD
+         =================================================== -->
+    <section id="screen-match-game" class="screen screen-match-game" aria-label="Match the Symbols Game" hidden>
+      <div class="game-top-bar">
+        <div class="game-title-block">
+          <h2 id="match-game-title" class="game-heading">MATCH THE SYMBOLS!</h2>
+          <p class="game-instruction">Look at the picture and match it with the correct country!</p>
+        </div>
+        <div class="game-bar-actions">
+          <button id="btn-match-categories" class="btn btn-soft btn-sm" type="button">Categories</button>
+          <button id="btn-match-restart" class="btn btn-sunny btn-sm" type="button">↻ New Set</button>
+        </div>
+      </div>
+
+      <div class="progress-hud">
+        <div class="progress-pill"><span id="match-progress-text">0 / 4 Matched</span></div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="match-progress-fill" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <div class="score-pill">⭐ <span id="match-round-score">0</span> pts</div>
+      </div>
+
+      <div id="match-feedback" class="feedback-banner" role="status" aria-live="polite">
+        Tap a picture card, then tap the matching country!
+      </div>
+
+      <div id="match-board" class="match-board">
+        <div class="match-column">
+          <div class="match-col-label">1. Pictures</div>
+          <div id="match-pictures" class="match-cards-grid"></div>
+        </div>
+        <div class="match-column">
+          <div class="match-col-label">2. Countries</div>
+          <div id="match-countries" class="match-countries-list"></div>
+        </div>
+      </div>
+
+      <!-- In-page completion panel -->
+      <div id="match-complete" class="result-card" hidden>
+        <div class="result-trophy" aria-hidden="true">🎉</div>
+        <h3 class="result-title">Fantastic Matching!</h3>
+        <div id="match-complete-stars" class="result-stars" aria-label="3 stars">⭐⭐⭐</div>
+        <p id="match-complete-summary" class="result-summary">You matched all 4 pairs and earned 40 points!</p>
+        <div class="result-actions">
+          <button id="btn-match-play-again" class="btn btn-mint btn-lg" type="button">Play Another Set</button>
+          <button id="btn-match-back-cats" class="btn btn-primary btn-lg" type="button">Choose Category</button>
+          <button id="btn-match-home" class="btn btn-soft btn-lg" type="button">Dashboard</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================
+         5. MODE 3: GUESS THE COUNTRY
+         =================================================== -->
+    <section id="screen-guess" class="screen screen-quiz" aria-label="Guess the Country" hidden>
+      <div class="game-top-bar">
+        <div class="game-title-block">
+          <h2 class="game-heading">🚩 Guess the Country</h2>
+          <p class="game-instruction">Which country does this symbol belong to?</p>
+        </div>
+        <div class="game-bar-actions">
+          <button id="btn-guess-restart" class="btn btn-sunny btn-sm" type="button">↻ Restart</button>
+        </div>
+      </div>
+
+      <div class="progress-hud">
+        <div class="progress-pill">Question <span id="guess-q-num">1</span> / <span id="guess-q-total">8</span></div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="guess-progress-fill" class="progress-fill" style="width: 12.5%;"></div>
+        </div>
+        <div class="score-pill">⭐ <span id="guess-score">0</span> pts</div>
+      </div>
+
+      <div id="guess-stage" class="quiz-stage-card">
+        <div class="quiz-badge-row">
+          <span id="guess-category-pill" class="quiz-cat-pill">Flag</span>
+          <span id="guess-status-pill" class="status-pill badge-official">✓ Official</span>
+        </div>
+
+        <div id="guess-visual" class="quiz-visual-frame"></div>
+
+        <h3 id="guess-question-text" class="quiz-question">Which country does this symbol belong to?</h3>
+
+        <div id="guess-options" class="quiz-options-grid"></div>
+
+        <div id="guess-feedback" class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+
+        <div class="quiz-next-wrap">
+          <button id="btn-guess-next" class="btn btn-primary btn-lg" type="button" hidden>
+            Next Question →
+          </button>
+        </div>
+      </div>
+
+      <div id="guess-result" class="result-card" hidden></div>
+    </section>
+
+    <!-- ===================================================
+         6. MODE 4: WORLD CHALLENGE
+         =================================================== -->
+    <section id="screen-challenge" class="screen screen-quiz" aria-label="World Challenge" hidden>
+      <div class="game-top-bar">
+        <div class="game-title-block">
+          <h2 class="game-heading">🏆 World Challenge</h2>
+          <p class="game-instruction">10 mixed questions on flags, animals, birds, flowers, capitals &amp; continents!</p>
+        </div>
+        <div class="game-bar-actions">
+          <button id="btn-challenge-restart" class="btn btn-sunny btn-sm" type="button">↻ Restart</button>
+        </div>
+      </div>
+
+      <div class="progress-hud">
+        <div class="progress-pill">Question <span id="challenge-q-num">1</span> / 10</div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="challenge-progress-fill" class="progress-fill" style="width: 10%;"></div>
+        </div>
+        <div class="score-pill">⭐ <span id="challenge-score">0</span> pts</div>
+      </div>
+
+      <div id="challenge-stage" class="quiz-stage-card">
+        <div class="quiz-badge-row">
+          <span id="challenge-category-pill" class="quiz-cat-pill">Capital</span>
+          <span id="challenge-status-pill" class="status-pill badge-official" hidden>✓ Official</span>
+        </div>
+
+        <div id="challenge-visual" class="quiz-visual-frame"></div>
+
+        <h3 id="challenge-question-text" class="quiz-question">Question loading…</h3>
+
+        <div id="challenge-options" class="quiz-options-grid"></div>
+
+        <div id="challenge-feedback" class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+
+        <div class="quiz-next-wrap">
+          <button id="btn-challenge-next" class="btn btn-primary btn-lg" type="button" hidden>
+            Next Question →
+          </button>
+        </div>
+      </div>
+
+      <div id="challenge-result" class="result-card" hidden></div>
+    </section>
+  </main>
+
+  <!-- ===================================================
+       MODAL: HOW TO PLAY
+       =================================================== -->
+  <div id="modal-how-to-play" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="htp-title" hidden>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close-modal="modal-how-to-play" aria-label="Close">✕</button>
+      <h2 id="htp-title" class="modal-title">📖 How to Play</h2>
+      <p class="modal-subtitle">Become a World Explorer in 4 easy steps!</p>
+
+      <div class="htp-steps">
+        <div class="htp-step step-blue">
+          <div class="htp-num">1</div>
+          <div>
+            <strong>Explore Countries 🌎</strong>
+            <p>Tap any country card to see its flag, animal, bird, flower, capital, and cool facts!</p>
+          </div>
+        </div>
+        <div class="htp-step step-mint">
+          <div class="htp-num">2</div>
+          <div>
+            <strong>Match the Symbols 🧩</strong>
+            <p>Tap a picture and then tap the matching country name. Every right match gives <strong>+10 points</strong>!</p>
+          </div>
+        </div>
+        <div class="htp-step step-coral">
+          <div class="htp-num">3</div>
+          <div>
+            <strong>Guess the Country 🚩</strong>
+            <p>Look at a symbol and pick the right country from four choices. No worries if you miss—learn and keep going!</p>
+          </div>
+        </div>
+        <div class="htp-step step-lavender">
+          <div class="htp-num">4</div>
+          <div>
+            <strong>World Challenge &amp; Badges 🏆</strong>
+            <p>Answer 10 mixed questions to earn stars and unlock all 5 explorer badges!</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-htp-go" class="btn btn-primary btn-lg" type="button">Got It! Let's Play 🚀</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================
+       MODAL: BADGES & PROGRESS
+       =================================================== -->
+  <div id="modal-badges" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="badges-modal-title" hidden>
+    <div class="modal-card modal-card-wide">
+      <button class="modal-close" type="button" data-close-modal="modal-badges" aria-label="Close">✕</button>
+      <h2 id="badges-modal-title" class="modal-title">🏅 My Explorer Badges</h2>
+      <p class="modal-subtitle">Your progress is saved automatically on this device.</p>
+
+      <div class="stats-summary-grid">
+        <div class="sum-box sum-blue">
+          <strong id="modal-total-score">0</strong>
+          <span>Total Points</span>
+        </div>
+        <div class="sum-box sum-yellow">
+          <strong id="modal-best-score">0</strong>
+          <span>Best Round Score</span>
+        </div>
+        <div class="sum-box sum-mint">
+          <strong id="modal-explored-count">0/10</strong>
+          <span>Countries Visited</span>
+        </div>
+        <div class="sum-box sum-lavender">
+          <strong id="modal-challenges-count">0</strong>
+          <span>Challenges Played</span>
+        </div>
+      </div>
+
+      <div id="modal-badges-grid" class="badges-modal-grid"></div>
+
+      <div class="modal-footer-row">
+        <button id="btn-reset-progress" class="btn-reset-link" type="button">Reset Saved Progress</button>
+        <div id="reset-confirm-box" class="reset-confirm" hidden>
+          <span>Erase all badges &amp; scores?</span>
+          <button id="btn-reset-yes" class="btn btn-coral btn-sm" type="button">Yes, Reset</button>
+          <button id="btn-reset-no" class="btn btn-soft btn-sm" type="button">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular Country Database -->
+  <script src="data/countries.js"></script>
+  <!-- Game Engine -->
+  <script src="script.js"></script>
+</body>
+</html>

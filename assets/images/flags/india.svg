@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" role="img" aria-label="india flag">
+  <rect width="300" height="66.67" y="0" fill="#FF9933"/>
+  <rect width="300" height="66.67" y="66.67" fill="#FFFFFF"/>
+  <rect width="300" height="66.67" y="133.33" fill="#138808"/>
+  <circle cx="150" cy="100" r="26.5" fill="none" stroke="#000080" stroke-width="3.2"/>
+  <circle cx="150" cy="100" r="5" fill="#000080"/>
+  <line x1="150" y1="100" x2="175.20" y2="100.00" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="174.79" cy="103.26" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="174.34" y2="106.52" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="173.10" cy="109.57" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="171.82" y2="112.60" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="169.83" cy="115.22" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="167.82" y2="117.82" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="165.22" cy="119.83" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="162.60" y2="121.82" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="159.57" cy="123.10" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="156.52" y2="124.34" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="153.26" cy="124.79" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="150.00" y2="125.20" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="146.74" cy="124.79" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="143.48" y2="124.34" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="140.43" cy="123.10" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="137.40" y2="121.82" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="134.78" cy="119.83" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="132.18" y2="117.82" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="130.17" cy="115.22" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="128.18" y2="112.60" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="126.90" cy="109.57" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="125.66" y2="106.52" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="125.21" cy="103.26" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="124.80" y2="100.00" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="125.21" cy="96.74" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="125.66" y2="93.48" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="126.90" cy="90.43" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="128.18" y2="87.40" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="130.17" cy="84.78" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="132.18" y2="82.18" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="134.78" cy="80.17" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="137.40" y2="78.18" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="140.43" cy="76.90" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="143.48" y2="75.66" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="146.74" cy="75.21" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="150.00" y2="74.80" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="153.26" cy="75.21" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="156.52" y2="75.66" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="159.57" cy="76.90" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="162.60" y2="78.18" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="165.22" cy="80.17" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="167.82" y2="82.18" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="169.83" cy="84.78" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="171.82" y2="87.40" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="173.10" cy="90.43" r="1.45" fill="#000080"/>
+  <line x1="150" y1="100" x2="174.34" y2="93.48" stroke="#000080" stroke-width="1.35"/>
+  <circle cx="174.79" cy="96.74" r="1.45" fill="#000080"/>
+</svg>

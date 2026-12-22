@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="blue-crane">
+  <defs>
+    <linearGradient id="bc-body" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C8DCF0"/>
+      <stop offset="100%" stop-color="#8CA9C7"/>
+    </linearGradient>
+  </defs>
+  <!-- Slender dark legs -->
+  <path d="M110,148 L104,208 M94,210 L108,208 M128,148 L138,208 M128,209 L146,208" stroke="#535D6B" stroke-width="5" stroke-linecap="round"/>
+  <!-- Long flowing trailing dark-tipped wing plumes -->
+  <path d="M138,128 C176,142 198,176 202,202 C180,184 156,162 128,142 Z" fill="#5E6E87" stroke="#4A3123" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M132,124 C166,134 188,164 188,186 C168,172 146,154 124,136 Z" fill="#8FAAC7" stroke="#4A3123" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Graceful pale blue-grey body -->
+  <ellipse cx="122" cy="128" rx="44" ry="26" fill="url(#bc-body)" stroke="#4A3123" stroke-width="5"/>
+  <!-- Curved slender neck -->
+  <path d="M84,120 C76,92 80,62 96,46 L112,52 C98,68 98,94 106,118 Z" fill="#A6C1DB" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Elegant white-topped head -->
+  <ellipse cx="106" cy="48" rx="22" ry="17" fill="#BDD2E6" stroke="#4A3123" stroke-width="4.5"/>
+  <ellipse cx="104" cy="39" rx="14" ry="7" fill="#FFFFFF"/>
+  <!-- Long slim yellow-peach beak -->
+  <path d="M85,46 L52,51 L86,55 Z" fill="#F2C88B" stroke="#4A3123" stroke-width="3.8" stroke-linejoin="round"/>
+  <!-- Gentle eye -->
+  <circle cx="98" cy="48" r="6.5" fill="#2E1D15"/>
+  <circle cx="100" cy="46" r="2.2" fill="#FFFFFF"/>
+  <!-- Rosy cheek -->
+  <ellipse cx="110" cy="54" rx="5.5" ry="3.2" fill="#F49A9A" opacity="0.65"/>
+</svg>

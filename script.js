@@ -1,0 +1,1472 @@
+/**
+ * Symbols of the World — Main Game Engine
+ * Clean, modular vanilla JavaScript with Local Storage persistence,
+ * sound effects, confetti, and 4 interactive game modes.
+ */
+
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "symbolsOfTheWorld_v1";
+  const COUNTRIES = window.COUNTRIES_DATA || [];
+  const STATUS_META = window.STATUS_META || {};
+  const BADGES = window.BADGES_DATA || [];
+
+  const CONTINENTS = ["All", "Asia", "North America", "South America", "Europe", "Africa", "Oceania"];
+
+  const MATCH_CATEGORIES = {
+    flags: {
+      key: "flags",
+      title: "Match the Flags!",
+      shortTitle: "Flag",
+      prop: "flag",
+      badgeId: "flag-master",
+      isFlag: true,
+      hideSymbolNameBeforeMatch: true
+    },
+    animals: {
+      key: "animals",
+      title: "Match the Animals!",
+      shortTitle: "Animal",
+      prop: "animal",
+      badgeId: "animal-expert",
+      isFlag: false,
+      hideSymbolNameBeforeMatch: false
+    },
+    birds: {
+      key: "birds",
+      title: "Match the Birds!",
+      shortTitle: "Bird",
+      prop: "bird",
+      badgeId: "bird-buddy",
+      isFlag: false,
+      hideSymbolNameBeforeMatch: false
+    },
+    flowers: {
+      key: "flowers",
+      title: "Match the Flowers!",
+      shortTitle: "Flower",
+      prop: "flower",
+      badgeId: null,
+      isFlag: false,
+      hideSymbolNameBeforeMatch: false
+    }
+  };
+
+  /* ===================================================
+     STATE & LOCAL STORAGE
+     =================================================== */
+  const defaultState = () => ({
+    totalScore: 0,
+    bestScore: 0,
+    exploredCountries: [],
+    completedMatches: [],
+    completedChallenges: 0,
+    bestChallengeScore: 0,
+    bestGuessScore: 0,
+    badges: [],
+    sfxMuted: false,
+    musicMuted: true
+  });
+
+  let progress = loadProgress();
+  let currentScreen = "welcome";
+  let screenHistory = [];
+  let activeContinent = "All";
+  let activeDetailId = null;
+
+  // Match game state
+  let matchState = {
+    categoryKey: "flags",
+    pairs: [],
+    shuffledCountries: [],
+    selectedPicId: null,
+    selectedCountryId: null,
+    matchedIds: new Set(),
+    roundScore: 0,
+    attempts: 0,
+    locked: false
+  };
+
+  // Quiz state (shared engine for Guess the Country & World Challenge)
+  let guessState = null;
+  let challengeState = null;
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      return {
+        ...defaultState(),
+        ...parsed,
+        exploredCountries: Array.isArray(parsed.exploredCountries) ? parsed.exploredCountries : [],
+        completedMatches: Array.isArray(parsed.completedMatches) ? parsed.completedMatches : [],
+        badges: Array.isArray(parsed.badges) ? parsed.badges : []
+      };
+    } catch (_err) {
+      return defaultState();
+    }
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    } catch (_err) {
+      // Ignore storage quota/privacy mode errors gracefully
+    }
+  }
+
+  /* ===================================================
+     UTILITY HELPERS
+     =================================================== */
+  const $ = (id) => document.getElementById(id);
+
+  function shuffle(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function pickRandom(arr, count) {
+    return shuffle(arr).slice(0, Math.min(count, arr.length));
+  }
+
+  function getCountryById(id) {
+    return COUNTRIES.find((c) => c.id === id);
+  }
+
+  function getStatusPillHtml(symbol) {
+    if (!symbol) return "";
+    const meta = STATUS_META[symbol.status] || STATUS_META.official;
+    const text = symbol.statusLabel || meta.label;
+    return `<span class="status-pill ${meta.pillClass}">${meta.icon} ${escapeHtml(text)}</span>`;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  /* ===================================================
+     AUDIO ENGINE (No autoplay before user interaction!)
+     =================================================== */
+  const soundFiles = {
+    click: "assets/sounds/click.wav",
+    pop: "assets/sounds/pop.wav",
+    correct: "assets/sounds/correct.wav",
+    wrong: "assets/sounds/wrong.wav",
+    unlock: "assets/sounds/unlock.wav",
+    fanfare: "assets/sounds/fanfare.wav"
+  };
+
+  let audioUnlocked = false;
+  const sfxPool = {};
+  let bgMusic = null;
+
+  function initAudio() {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    Object.entries(soundFiles).forEach(([key, src]) => {
+      const a = new Audio(src);
+      a.preload = "auto";
+      a.volume = key === "click" ? 0.45 : 0.65;
+      sfxPool[key] = a;
+    });
+    bgMusic = new Audio("assets/sounds/bg-music.wav");
+    bgMusic.loop = true;
+    bgMusic.volume = 0.22;
+    syncMusicPlayback();
+  }
+
+  function playSound(name) {
+    if (!audioUnlocked || progress.sfxMuted) return;
+    const base = sfxPool[name];
+    if (!base) return;
+    try {
+      const clone = base.cloneNode();
+      clone.volume = base.volume;
+      clone.play().catch(() => {});
+    } catch (_err) {
+      // Ignore blocked audio playback
+    }
+  }
+
+  function syncMusicPlayback() {
+    if (!bgMusic) return;
+    if (!progress.musicMuted && audioUnlocked) {
+      bgMusic.play().catch(() => {});
+    } else {
+      bgMusic.pause();
+    }
+  }
+
+  function updateAudioButtons() {
+    const sfxOn = !progress.sfxMuted;
+    const musicOn = !progress.musicMuted;
+
+    const sfxBtnIds = ["btn-toggle-sfx", "btn-welcome-sfx"];
+    const sfxIcons = ["sfx-icon", "welcome-sfx-icon"];
+    sfxBtnIds.forEach((id, idx) => {
+      const btn = $(id);
+      if (btn) {
+        btn.setAttribute("aria-pressed", String(sfxOn));
+        btn.title = sfxOn ? "Sounds On" : "Sounds Off";
+      }
+      const ic = $(sfxIcons[idx]);
+      if (ic) ic.textContent = sfxOn ? "🔊" : "🔇";
+    });
+
+    const musicBtnIds = ["btn-toggle-music", "btn-welcome-music"];
+    const slashIds = ["music-slash", "welcome-music-slash"];
+    musicBtnIds.forEach((id, idx) => {
+      const btn = $(id);
+      if (btn) {
+        btn.setAttribute("aria-pressed", String(musicOn));
+        btn.title = musicOn ? "Music On" : "Music Off";
+      }
+      const sl = $(slashIds[idx]);
+      if (sl) sl.classList.toggle("is-hidden", musicOn);
+    });
+  }
+
+  function toggleSfx() {
+    initAudio();
+    progress.sfxMuted = !progress.sfxMuted;
+    saveProgress();
+    updateAudioButtons();
+    if (!progress.sfxMuted) playSound("click");
+  }
+
+  function toggleMusic() {
+    initAudio();
+    progress.musicMuted = !progress.musicMuted;
+    saveProgress();
+    updateAudioButtons();
+    syncMusicPlayback();
+    playSound("click");
+  }
+
+  /* ===================================================
+     CONFETTI CELEBRATION CANVAS
+     =================================================== */
+  const confettiCanvas = $("confetti-canvas");
+  const confettiCtx = confettiCanvas ? confettiCanvas.getContext("2d") : null;
+  let confettiParticles = [];
+  let confettiRaf = null;
+
+  function fireConfetti(count = 95) {
+    if (!confettiCanvas || !confettiCtx) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+
+    const palette = ["#65C7F2", "#FFD166", "#A8E6CF", "#FF8A80", "#CDB4DB", "#2EC27E"];
+    for (let i = 0; i < count; i++) {
+      confettiParticles.push({
+        x: Math.random() * confettiCanvas.width,
+        y: -16 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 6.5,
+        vy: 3.2 + Math.random() * 4.8,
+        size: 7 + Math.random() * 7,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.25,
+        color: palette[i % palette.length],
+        shape: Math.random() > 0.45 ? "rect" : "circle",
+        life: 140 + Math.random() * 80
+      });
+    }
+
+    if (!confettiRaf) animateConfetti();
+  }
+
+  function animateConfetti() {
+    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    confettiParticles = confettiParticles.filter((p) => p.life > 0 && p.y < confettiCanvas.height + 30);
+
+    confettiParticles.forEach((p) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.06;
+      p.rot += p.vrot;
+      p.life -= 1;
+
+      confettiCtx.save();
+      confettiCtx.translate(p.x, p.y);
+      confettiCtx.rotate(p.rot);
+      confettiCtx.globalAlpha = Math.min(1, p.life / 35);
+      confettiCtx.fillStyle = p.color;
+      if (p.shape === "rect") {
+        confettiCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+      } else {
+        confettiCtx.beginPath();
+        confettiCtx.arc(0, 0, p.size / 2.2, 0, Math.PI * 2);
+        confettiCtx.fill();
+      }
+      confettiCtx.restore();
+    });
+
+    if (confettiParticles.length > 0) {
+      confettiRaf = requestAnimationFrame(animateConfetti);
+    } else {
+      confettiRaf = null;
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+  }
+
+  window.addEventListener("resize", () => {
+    if (confettiCanvas && confettiRaf) {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+  });
+
+  /* ===================================================
+     BADGES & REWARDS
+     =================================================== */
+  let toastQueue = [];
+  let toastShowing = false;
+
+  function addPoints(pts) {
+    progress.totalScore += pts;
+    saveProgress();
+    updateHud();
+  }
+
+  function updateBestScore(roundScore) {
+    if (roundScore > progress.bestScore) {
+      progress.bestScore = roundScore;
+      saveProgress();
+    }
+    updateHud();
+  }
+
+  function unlockBadge(badgeId) {
+    if (progress.badges.includes(badgeId)) return false;
+    const badge = BADGES.find((b) => b.id === badgeId);
+    if (!badge) return false;
+    progress.badges.push(badgeId);
+    saveProgress();
+    updateHud();
+    renderDashboardBadges();
+    queueBadgeToast(badge);
+    return true;
+  }
+
+  function queueBadgeToast(badge) {
+    toastQueue.push(badge);
+    if (!toastShowing) showNextToast();
+  }
+
+  function showNextToast() {
+    if (toastQueue.length === 0) {
+      toastShowing = false;
+      return;
+    }
+    toastShowing = true;
+    const badge = toastQueue.shift();
+    const toast = $("badge-toast");
+    $("badge-toast-icon").textContent = badge.icon;
+    $("badge-toast-title").textContent = "Badge Unlocked!";
+    $("badge-toast-sub").textContent = badge.name;
+    toast.hidden = false;
+    playSound("unlock");
+    fireConfetti(55);
+
+    setTimeout(() => {
+      toast.hidden = true;
+      setTimeout(showNextToast, 260);
+    }, 2800);
+  }
+
+  function updateHud() {
+    $("hud-score").textContent = String(progress.totalScore);
+    $("hud-badges").textContent = `${progress.badges.length}/${BADGES.length}`;
+
+    // Dashboard counters
+    $("dash-explored-count").textContent = `${progress.exploredCountries.length}/${COUNTRIES.length}`;
+    $("dash-best-score").textContent = String(progress.bestScore);
+    $("dash-matches-count").textContent = `${progress.completedMatches.length}/4`;
+    $("dash-total-points").textContent = String(progress.totalScore);
+
+    const exploreTag = $("tag-explore");
+    if (exploreTag) {
+      exploreTag.textContent =
+        progress.exploredCountries.length > 0
+          ? `${progress.exploredCountries.length}/${COUNTRIES.length} Explored`
+          : `${COUNTRIES.length} Countries`;
+    }
+    const matchTag = $("tag-match");
+    if (matchTag) {
+      matchTag.textContent =
+        progress.completedMatches.length > 0
+          ? `${progress.completedMatches.length}/4 Completed`
+          : "4 Categories";
+    }
+    const guessTag = $("tag-guess");
+    if (guessTag) {
+      guessTag.textContent =
+        progress.bestGuessScore > 0 ? `Best: ${progress.bestGuessScore}` : "Quick Quiz";
+    }
+    const challengeTag = $("tag-challenge");
+    if (challengeTag) {
+      challengeTag.textContent =
+        progress.bestChallengeScore > 0 ? `Best: ${progress.bestChallengeScore}` : "10 Questions";
+    }
+
+    // Match menu done pills
+    ["flags", "animals", "birds", "flowers"].forEach((key) => {
+      const pill = $(`match-done-${key}`);
+      if (pill) pill.hidden = !progress.completedMatches.includes(key);
+    });
+  }
+
+  function renderDashboardBadges() {
+    const row = $("dashboard-badges-row");
+    if (!row) return;
+    row.innerHTML = BADGES.map((b) => {
+      const earned = progress.badges.includes(b.id);
+      return `
+        <div class="badge-mini ${earned ? "is-earned" : ""}" title="${escapeHtml(b.description)}">
+          <span class="badge-mini-icon" aria-hidden="true">${b.icon}</span>
+          <span class="badge-mini-name">${escapeHtml(b.name)}</span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderBadgesModal() {
+    $("modal-total-score").textContent = String(progress.totalScore);
+    $("modal-best-score").textContent = String(progress.bestScore);
+    $("modal-explored-count").textContent = `${progress.exploredCountries.length}/${COUNTRIES.length}`;
+    $("modal-challenges-count").textContent = String(progress.completedChallenges);
+
+    $("modal-badges-grid").innerHTML = BADGES.map((b) => {
+      const earned = progress.badges.includes(b.id);
+      return `
+        <div class="badge-tile ${earned ? "is-earned" : ""}">
+          <div class="badge-tile-icon" aria-hidden="true">${b.icon}</div>
+          <h4>${escapeHtml(b.name)}</h4>
+          <p>${escapeHtml(b.description)}</p>
+          <span class="badge-state-pill">${earned ? "✓ Earned!" : "Locked"}</span>
+        </div>
+      `;
+    }).join("");
+
+    $("reset-confirm-box").hidden = true;
+    $("btn-reset-progress").hidden = false;
+  }
+
+  /* ===================================================
+     SCREEN NAVIGATION
+     =================================================== */
+  const SCREEN_MAP = {
+    welcome: "screen-welcome",
+    dashboard: "screen-dashboard",
+    explore: "screen-explore",
+    "country-detail": "screen-country-detail",
+    "match-menu": "screen-match-menu",
+    "match-game": "screen-match-game",
+    guess: "screen-guess",
+    challenge: "screen-challenge"
+  };
+
+  function showScreen(name, pushHistory = true) {
+    if (pushHistory && currentScreen && currentScreen !== name) {
+      screenHistory.push(currentScreen);
+    }
+
+    Object.entries(SCREEN_MAP).forEach(([key, domId]) => {
+      const el = $(domId);
+      if (!el) return;
+      if (key === name) {
+        el.hidden = false;
+        el.classList.remove("is-active");
+        // Trigger reflow for clean pop-in transition
+        void el.offsetWidth;
+        el.classList.add("is-active");
+      } else {
+        el.hidden = true;
+        el.classList.remove("is-active");
+      }
+    });
+
+    currentScreen = name;
+    const header = $("app-header");
+    header.hidden = name === "welcome";
+
+    // Contextual back label
+    const backBtn = $("btn-header-back");
+    const backLabel = backBtn.querySelector(".btn-back-label");
+    if (name === "dashboard") {
+      backLabel.textContent = "Welcome";
+    } else if (name === "country-detail") {
+      backLabel.textContent = "Countries";
+    } else if (name === "match-game") {
+      backLabel.textContent = "Categories";
+    } else {
+      backLabel.textContent = "Home";
+    }
+
+    updateHud();
+    if (name === "dashboard") renderDashboardBadges();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleBack() {
+    playSound("click");
+    switch (currentScreen) {
+      case "country-detail":
+        renderCountriesGrid();
+        showScreen("explore", false);
+        break;
+      case "match-game":
+        showScreen("match-menu", false);
+        break;
+      case "explore":
+      case "match-menu":
+      case "guess":
+      case "challenge":
+        showScreen("dashboard", false);
+        break;
+      case "dashboard":
+        showScreen("welcome", false);
+        break;
+      default:
+        showScreen("dashboard", false);
+    }
+  }
+
+  function navigateToMode(mode) {
+    initAudio();
+    playSound("pop");
+    if (mode === "explore") {
+      renderContinentFilters();
+      renderCountriesGrid();
+      showScreen("explore");
+    } else if (mode === "match-menu") {
+      updateHud();
+      showScreen("match-menu");
+    } else if (mode === "guess") {
+      startGuessGame();
+      showScreen("guess");
+    } else if (mode === "challenge") {
+      startWorldChallenge();
+      showScreen("challenge");
+    }
+  }
+
+  /* ===================================================
+     MODE 1: EXPLORE COUNTRIES & DETAIL PASSPORT
+     =================================================== */
+  function renderContinentFilters() {
+    const container = $("continent-filters");
+    container.innerHTML = CONTINENTS.map((cont) => {
+      const active = cont === activeContinent;
+      return `
+        <button class="filter-pill ${active ? "is-active" : ""}" type="button" data-continent="${escapeHtml(cont)}">
+          ${escapeHtml(cont)}
+        </button>
+      `;
+    }).join("");
+
+    container.querySelectorAll(".filter-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playSound("click");
+        activeContinent = btn.dataset.continent;
+        renderContinentFilters();
+        renderCountriesGrid();
+      });
+    });
+  }
+
+  function renderCountriesGrid() {
+    const grid = $("countries-grid");
+    const list =
+      activeContinent === "All"
+        ? COUNTRIES
+        : COUNTRIES.filter((c) => c.continent === activeContinent);
+
+    grid.innerHTML = list
+      .map((c) => {
+        const visited = progress.exploredCountries.includes(c.id);
+        return `
+          <button
+            class="country-card"
+            type="button"
+            data-country-id="${escapeHtml(c.id)}"
+            style="background: linear-gradient(180deg, #ffffff 42%, ${c.cardBg} 100%);"
+          >
+            ${visited ? `<span class="country-visited-pill">✓ Visited</span>` : ""}
+            <div class="country-flag-frame">
+              <img src="${c.flag.image}" alt="Flag of ${escapeHtml(c.name)}" />
+            </div>
+            <h3 class="country-card-name">${escapeHtml(c.name)}</h3>
+            <span class="continent-pill">${escapeHtml(c.continent)}</span>
+          </button>
+        `;
+      })
+      .join("");
+
+    grid.querySelectorAll(".country-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        playSound("pop");
+        openCountryDetail(card.dataset.countryId);
+      });
+    });
+  }
+
+  function buildSymbolCardHtml(typeLabel, emojiFallback, symbol) {
+    const isNone = !symbol || symbol.status === "none";
+    const artHtml = isNone
+      ? `<div class="symbol-art-circle symbol-art-empty" aria-hidden="true">${emojiFallback}</div>`
+      : `<div class="symbol-art-circle">
+           <img src="${symbol.image}" alt="${escapeHtml(symbol.name)}" />
+         </div>`;
+
+    return `
+      <div class="symbol-card">
+        <span class="symbol-card-type">${escapeHtml(typeLabel)}</span>
+        ${artHtml}
+        <h4 class="symbol-name">${escapeHtml(isNone ? "Not officially designated" : symbol.name)}</h4>
+        ${getStatusPillHtml(symbol)}
+        <p class="symbol-desc">${escapeHtml(symbol.description)}</p>
+      </div>
+    `;
+  }
+
+  function openCountryDetail(countryId) {
+    const idx = COUNTRIES.findIndex((c) => c.id === countryId);
+    if (idx === -1) return;
+    const country = COUNTRIES[idx];
+    activeDetailId = country.id;
+
+    // Record exploration progress
+    if (!progress.exploredCountries.includes(country.id)) {
+      progress.exploredCountries.push(country.id);
+      saveProgress();
+      updateHud();
+      if (progress.exploredCountries.length >= 5) {
+        unlockBadge("world-explorer");
+      }
+    }
+
+    $("detail-counter").textContent = `${idx + 1} of ${COUNTRIES.length}`;
+
+    const capitalText = country.capitalNote
+      ? `${country.capital} <small>(${escapeHtml(country.capitalNote)})</small>`
+      : escapeHtml(country.capital);
+
+    $("country-detail-content").innerHTML = `
+      <div class="detail-hero-card" style="background: linear-gradient(135deg, #ffffff 15%, ${country.cardBg} 100%); border-color: ${country.accentColor}66;">
+        <div class="detail-flag-box">
+          <img src="${country.flag.image}" alt="${escapeHtml(country.flag.name)}" />
+        </div>
+        <div>
+          <h2 class="detail-country-name">${escapeHtml(country.name)}</h2>
+          <p class="detail-tagline">${escapeHtml(country.tagline)}</p>
+          <div class="detail-meta-chips">
+            <span class="meta-chip">🏛️ Capital: ${capitalText}</span>
+            <span class="meta-chip">🗺️ ${escapeHtml(country.continent)}</span>
+            ${getStatusPillHtml(country.flag)}
+          </div>
+          <div class="detail-flag-info">
+            <strong>${escapeHtml(country.flag.name)}:</strong> ${escapeHtml(country.flag.description)}
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-symbols-grid">
+        ${buildSymbolCardHtml("🐾 Animal", "🐾", country.animal)}
+        ${buildSymbolCardHtml("🦜 Bird", "🪶", country.bird)}
+        ${buildSymbolCardHtml("🌸 Flower", "🌿", country.flower)}
+      </div>
+
+      <div class="facts-card">
+        <h3 class="facts-title">✨ Fun Facts About ${escapeHtml(country.name)}</h3>
+        <ul class="facts-list">
+          ${country.facts
+            .map(
+              (f) => `
+            <li>
+              <span class="fact-star" aria-hidden="true">🌟</span>
+              <span>${escapeHtml(f)}</span>
+            </li>
+          `
+            )
+            .join("")}
+        </ul>
+      </div>
+    `;
+
+    showScreen("country-detail");
+  }
+
+  function stepCountryDetail(delta) {
+    const idx = COUNTRIES.findIndex((c) => c.id === activeDetailId);
+    if (idx === -1) return;
+    const nextIdx = (idx + delta + COUNTRIES.length) % COUNTRIES.length;
+    playSound("pop");
+    openCountryDetail(COUNTRIES[nextIdx].id);
+  }
+
+  /* ===================================================
+     MODE 2: MATCH THE SYMBOLS
+     =================================================== */
+  function startMatchGame(categoryKey) {
+    const cat = MATCH_CATEGORIES[categoryKey];
+    if (!cat) return;
+
+    // Strictly exclude countries without verified/assigned symbol in this category
+    const eligible = COUNTRIES.filter((c) => {
+      const sym = c[cat.prop];
+      return sym && sym.status !== "none" && sym.image;
+    });
+
+    const selected = pickRandom(eligible, 4);
+
+    matchState = {
+      categoryKey,
+      pairs: shuffle(selected),
+      shuffledCountries: shuffle(selected),
+      selectedPicId: null,
+      selectedCountryId: null,
+      matchedIds: new Set(),
+      roundScore: 0,
+      attempts: 0,
+      locked: false
+    };
+
+    $("match-game-title").textContent = `🧩 ${cat.title}`;
+    $("match-complete").hidden = true;
+    $("match-board").hidden = false;
+    setMatchFeedback("Tap a picture card, then tap the matching country!", "");
+    updateMatchHud();
+    renderMatchBoard();
+  }
+
+  function updateMatchHud() {
+    const matched = matchState.matchedIds.size;
+    const total = matchState.pairs.length;
+    $("match-progress-text").textContent = `${matched} / ${total} Matched`;
+    $("match-progress-fill").style.width = `${total ? (matched / total) * 100 : 0}%`;
+    $("match-round-score").textContent = String(matchState.roundScore);
+  }
+
+  function setMatchFeedback(msg, type) {
+    const banner = $("match-feedback");
+    banner.textContent = msg;
+    banner.classList.remove("is-correct", "is-wrong");
+    if (type) {
+      void banner.offsetWidth;
+      banner.classList.add(type);
+    }
+  }
+
+  function renderMatchBoard() {
+    const cat = MATCH_CATEGORIES[matchState.categoryKey];
+    const picsEl = $("match-pictures");
+    const countriesEl = $("match-countries");
+
+    picsEl.innerHTML = matchState.pairs
+      .map((c) => {
+        const sym = c[cat.prop];
+        const isMatched = matchState.matchedIds.has(c.id);
+        const isSelected = matchState.selectedPicId === c.id;
+        // For flags, never reveal flag name (e.g. "Indian Tricolour") before matching!
+        const label =
+          cat.hideSymbolNameBeforeMatch && !isMatched ? `Mystery Flag` : sym.name;
+        const statusHtml = cat.isFlag ? "" : getStatusPillHtml(sym);
+        return `
+          <button
+            class="match-pic-card ${isSelected ? "is-selected" : ""} ${isMatched ? "is-matched" : ""}"
+            type="button"
+            data-pic-id="${escapeHtml(c.id)}"
+            ${isMatched ? "disabled" : ""}
+            aria-pressed="${isSelected}"
+          >
+            ${isMatched ? `<span class="match-check-badge" aria-hidden="true">✓</span>` : ""}
+            <div class="match-pic-thumb ${cat.isFlag ? "is-flag" : ""}">
+              <img src="${sym.image}" alt="${escapeHtml(isMatched ? sym.name : cat.shortTitle + " picture")}" />
+            </div>
+            <span class="match-pic-name">${escapeHtml(label)}</span>
+            ${statusHtml}
+          </button>
+        `;
+      })
+      .join("");
+
+    countriesEl.innerHTML = matchState.shuffledCountries
+      .map((c) => {
+        const isMatched = matchState.matchedIds.has(c.id);
+        const isSelected = matchState.selectedCountryId === c.id;
+        return `
+          <button
+            class="match-country-card ${isSelected ? "is-selected" : ""} ${isMatched ? "is-matched" : ""}"
+            type="button"
+            data-country-id="${escapeHtml(c.id)}"
+            ${isMatched ? "disabled" : ""}
+            aria-pressed="${isSelected}"
+          >
+            ${isMatched ? `<span class="match-check-badge" aria-hidden="true">✓</span>` : ""}
+            <span>${escapeHtml(c.name)}</span>
+          </button>
+        `;
+      })
+      .join("");
+
+    picsEl.querySelectorAll(".match-pic-card").forEach((btn) => {
+      btn.addEventListener("click", () => handleSelectPic(btn.dataset.picId));
+    });
+
+    countriesEl.querySelectorAll(".match-country-card").forEach((btn) => {
+      btn.addEventListener("click", () => handleSelectCountry(btn.dataset.countryId));
+    });
+  }
+
+  function handleSelectPic(id) {
+    if (matchState.locked || matchState.matchedIds.has(id)) return;
+    playSound("pop");
+    matchState.selectedPicId = matchState.selectedPicId === id ? null : id;
+    renderMatchBoard();
+    if (matchState.selectedPicId && matchState.selectedCountryId) {
+      checkMatchPair();
+    }
+  }
+
+  function handleSelectCountry(id) {
+    if (matchState.locked || matchState.matchedIds.has(id)) return;
+    playSound("pop");
+    matchState.selectedCountryId = matchState.selectedCountryId === id ? null : id;
+    renderMatchBoard();
+    if (matchState.selectedPicId && matchState.selectedCountryId) {
+      checkMatchPair();
+    }
+  }
+
+  function checkMatchPair() {
+    const picId = matchState.selectedPicId;
+    const countryId = matchState.selectedCountryId;
+    if (!picId || !countryId || matchState.matchedIds.has(picId)) return;
+
+    matchState.locked = true;
+    matchState.attempts += 1;
+
+    const cat = MATCH_CATEGORIES[matchState.categoryKey];
+    const country = getCountryById(picId);
+    const sym = country[cat.prop];
+
+    if (picId === countryId) {
+      // Prevent duplicate scoring strictly via Set
+      matchState.matchedIds.add(picId);
+      matchState.roundScore += 10;
+      addPoints(10);
+      updateBestScore(matchState.roundScore);
+
+      matchState.selectedPicId = null;
+      matchState.selectedCountryId = null;
+
+      playSound("correct");
+      const encouragements = ["Awesome!", "Brilliant!", "Spot on!", "Super job!"];
+      const cheer = encouragements[matchState.matchedIds.size % encouragements.length];
+      setMatchFeedback(`${cheer} ${sym.name} belongs to ${country.name}! +10 pts`, "is-correct");
+
+      renderMatchBoard();
+      // Bounce animation on newly matched pair
+      const pCard = document.querySelector(`[data-pic-id="${picId}"]`);
+      const cCard = document.querySelector(`[data-country-id="${countryId}"]`);
+      if (pCard) pCard.classList.add("is-just-matched");
+      if (cCard) cCard.classList.add("is-just-matched");
+
+      updateMatchHud();
+      matchState.locked = false;
+
+      if (matchState.matchedIds.size === matchState.pairs.length) {
+        finishMatchRound();
+      }
+    } else {
+      playSound("wrong");
+      setMatchFeedback("Oops! Try Again! No points lost.", "is-wrong");
+
+      const pCard = document.querySelector(`[data-pic-id="${picId}"]`);
+      const cCard = document.querySelector(`[data-country-id="${countryId}"]`);
+      if (pCard) pCard.classList.add("is-wrong");
+      if (cCard) cCard.classList.add("is-wrong");
+
+      setTimeout(() => {
+        matchState.selectedPicId = null;
+        matchState.selectedCountryId = null;
+        matchState.locked = false;
+        renderMatchBoard();
+      }, 620);
+    }
+  }
+
+  function finishMatchRound() {
+    const cat = MATCH_CATEGORIES[matchState.categoryKey];
+    if (!progress.completedMatches.includes(matchState.categoryKey)) {
+      progress.completedMatches.push(matchState.categoryKey);
+      saveProgress();
+    }
+    updateHud();
+
+    setTimeout(() => {
+      playSound("fanfare");
+      fireConfetti(105);
+
+      const mistakes = matchState.attempts - matchState.pairs.length;
+      const stars = mistakes === 0 ? "⭐⭐⭐" : mistakes <= 2 ? "⭐⭐" : "⭐";
+      $("match-complete-stars").textContent = stars;
+      $("match-complete-summary").textContent =
+        mistakes === 0
+          ? `Perfect match! You got all 4 right on the first try (+${matchState.roundScore} pts)!`
+          : `Great exploring! You matched all 4 pairs and earned +${matchState.roundScore} points!`;
+
+      $("match-board").hidden = true;
+      $("match-complete").hidden = false;
+
+      if (cat.badgeId) {
+        unlockBadge(cat.badgeId);
+      }
+    }, 550);
+  }
+
+  /* ===================================================
+     QUESTION BUILDERS (ZERO DUPLICATES PER ROUND)
+     =================================================== */
+  function buildDistractorNames(correctCountry, poolCountries = COUNTRIES) {
+    const wrong = shuffle(poolCountries.filter((c) => c.id !== correctCountry.id))
+      .slice(0, 3)
+      .map((c) => c.name);
+    return shuffle([correctCountry.name, ...wrong]);
+  }
+
+  function makeSymbolQuestion(country, prop) {
+    const sym = country[prop];
+    const typeMap = {
+      flag: { label: "Flag", isFlag: true },
+      animal: { label: "Animal", isFlag: false },
+      bird: { label: "Bird", isFlag: false },
+      flower: { label: "Flower", isFlag: false }
+    };
+    const t = typeMap[prop];
+    const caption = prop === "flag" ? "" : sym.name;
+    const statusText = sym.statusLabel || (STATUS_META[sym.status] ? STATUS_META[sym.status].label : "");
+    return {
+      key: `${country.id}-${prop}`,
+      categoryLabel: t.label,
+      isFlag: t.isFlag,
+      image: sym.image,
+      caption,
+      statusSymbol: sym,
+      question: "Which country does this symbol belong to?",
+      options: buildDistractorNames(country),
+      answer: country.name,
+      explanation: `${sym.name} (${statusText}) is linked to ${country.name}. ${sym.description}`
+    };
+  }
+
+  function makeCapitalQuestion(country) {
+    const allCaps = COUNTRIES.map((c) => c.capital);
+    const wrong = shuffle(allCaps.filter((cap) => cap !== country.capital)).slice(0, 3);
+    const promptExtra = country.capitalNote ? " (executive capital)" : "";
+    return {
+      key: `${country.id}-capital`,
+      categoryLabel: "Capital",
+      isFlag: true,
+      image: country.flag.image,
+      caption: country.name,
+      statusSymbol: null,
+      question: `What is the capital city of ${country.name}${promptExtra}?`,
+      options: shuffle([country.capital, ...wrong]),
+      answer: country.capital,
+      explanation: `The capital of ${country.name} is ${country.capital}${
+        country.capitalNote ? ` (${country.capitalNote})` : ""
+      }!`
+    };
+  }
+
+  function makeContinentQuestion(country) {
+    const allContinents = [...new Set(COUNTRIES.map((c) => c.continent))];
+    const wrong = shuffle(allContinents.filter((ct) => ct !== country.continent)).slice(0, 3);
+    return {
+      key: `${country.id}-continent`,
+      categoryLabel: "Continent",
+      isFlag: true,
+      image: country.flag.image,
+      caption: country.name,
+      statusSymbol: null,
+      question: `Which continent is ${country.name} in?`,
+      options: shuffle([country.continent, ...wrong]),
+      answer: country.continent,
+      explanation: `${country.name} is located in ${country.continent}!`
+    };
+  }
+
+  function buildGuessQuestions(count = 8) {
+    const allPossible = [];
+    COUNTRIES.forEach((c) => {
+      ["flag", "animal", "bird", "flower"].forEach((prop) => {
+        if (c[prop] && c[prop].status !== "none" && c[prop].image) {
+          allPossible.push({ country: c, prop });
+        }
+      });
+    });
+
+    // Guarantee variety: 2 flags, 2 animals, 2 birds, 2 flowers (when count=8)
+    const buckets = {
+      flag: shuffle(allPossible.filter((x) => x.prop === "flag")),
+      animal: shuffle(allPossible.filter((x) => x.prop === "animal")),
+      bird: shuffle(allPossible.filter((x) => x.prop === "bird")),
+      flower: shuffle(allPossible.filter((x) => x.prop === "flower"))
+    };
+
+    const chosen = [];
+    const usedKeys = new Set();
+    const order = ["flag", "animal", "bird", "flower", "flag", "animal", "bird", "flower"];
+
+    order.slice(0, count).forEach((prop) => {
+      const candidate = buckets[prop].find((x) => !usedKeys.has(`${x.country.id}-${x.prop}`));
+      if (candidate) {
+        usedKeys.add(`${candidate.country.id}-${candidate.prop}`);
+        chosen.push(makeSymbolQuestion(candidate.country, candidate.prop));
+      }
+    });
+
+    // Fill any shortfall uniquely
+    shuffle(allPossible).forEach((item) => {
+      if (chosen.length >= count) return;
+      const k = `${item.country.id}-${item.prop}`;
+      if (!usedKeys.has(k)) {
+        usedKeys.add(k);
+        chosen.push(makeSymbolQuestion(item.country, item.prop));
+      }
+    });
+
+    return shuffle(chosen);
+  }
+
+  function buildWorldChallengeQuestions() {
+    // 10 varied questions covering all 6 required topics:
+    // 2 Flags, 2 Animals, 1 Bird, 1 Flower, 2 Capitals, 2 Continents
+    const flagPool = shuffle(COUNTRIES);
+    const animalPool = shuffle(COUNTRIES.filter((c) => c.animal && c.animal.status !== "none"));
+    const birdPool = shuffle(COUNTRIES.filter((c) => c.bird && c.bird.status !== "none"));
+    const flowerPool = shuffle(COUNTRIES.filter((c) => c.flower && c.flower.status !== "none"));
+    const capPool = shuffle(COUNTRIES);
+    const contPool = shuffle(COUNTRIES);
+
+    const questions = [];
+    const usedKeys = new Set();
+    const addUnique = (q) => {
+      if (q && !usedKeys.has(q.key)) {
+        usedKeys.add(q.key);
+        questions.push(q);
+      }
+    };
+
+    addUnique(makeSymbolQuestion(flagPool[0], "flag"));
+    addUnique(makeSymbolQuestion(flagPool[1], "flag"));
+    addUnique(makeSymbolQuestion(animalPool[0], "animal"));
+    addUnique(makeSymbolQuestion(animalPool[1], "animal"));
+    addUnique(makeSymbolQuestion(birdPool[0], "bird"));
+    addUnique(makeSymbolQuestion(flowerPool[0], "flower"));
+    addUnique(makeCapitalQuestion(capPool[0]));
+    addUnique(makeCapitalQuestion(capPool[1]));
+    addUnique(makeContinentQuestion(contPool[0]));
+    addUnique(makeContinentQuestion(contPool[1]));
+
+    return shuffle(questions);
+  }
+
+  /* ===================================================
+     SHARED QUIZ RENDERER (Guess & World Challenge)
+     =================================================== */
+  function startGuessGame() {
+    guessState = {
+      prefix: "guess",
+      questions: buildGuessQuestions(8),
+      index: 0,
+      score: 0,
+      correctCount: 0,
+      answered: false
+    };
+    $("guess-stage").hidden = false;
+    $("guess-result").hidden = true;
+    renderQuizQuestion(guessState);
+  }
+
+  function startWorldChallenge() {
+    challengeState = {
+      prefix: "challenge",
+      questions: buildWorldChallengeQuestions(),
+      index: 0,
+      score: 0,
+      correctCount: 0,
+      answered: false
+    };
+    $("challenge-stage").hidden = false;
+    $("challenge-result").hidden = true;
+    renderQuizQuestion(challengeState);
+  }
+
+  function renderQuizQuestion(state) {
+    const p = state.prefix;
+    const q = state.questions[state.index];
+    const total = state.questions.length;
+    state.answered = false;
+
+    $(`${p}-q-num`).textContent = String(state.index + 1);
+    const totalEl = $(`${p}-q-total`);
+    if (totalEl) totalEl.textContent = String(total);
+    $(`${p}-progress-fill`).style.width = `${((state.index + 1) / total) * 100}%`;
+    $(`${p}-score`).textContent = String(state.score);
+
+    $(`${p}-category-pill`).textContent = q.categoryLabel;
+
+    const statusPill = $(`${p}-status-pill`);
+    if (q.statusSymbol) {
+      const meta = STATUS_META[q.statusSymbol.status] || STATUS_META.official;
+      statusPill.className = `status-pill ${meta.pillClass}`;
+      statusPill.textContent = `${meta.icon} ${q.statusSymbol.statusLabel || meta.label}`;
+      statusPill.hidden = false;
+    } else {
+      statusPill.hidden = true;
+    }
+
+    const visual = $(`${p}-visual`);
+    visual.className = `quiz-visual-frame ${q.isFlag ? "is-flag" : ""}`;
+    visual.innerHTML = `
+      <img src="${q.image}" alt="${escapeHtml(q.caption || q.categoryLabel + " clue")}" />
+      ${q.caption ? `<span class="quiz-visual-caption">${escapeHtml(q.caption)}</span>` : ""}
+    `;
+
+    $(`${p}-question-text`).textContent = q.question;
+
+    const optsEl = $(`${p}-options`);
+    optsEl.innerHTML = q.options
+      .map(
+        (opt) => `
+        <button class="quiz-option" type="button" data-option="${escapeHtml(opt)}">
+          ${escapeHtml(opt)}
+        </button>
+      `
+      )
+      .join("");
+
+    optsEl.querySelectorAll(".quiz-option").forEach((btn) => {
+      btn.addEventListener("click", () => handleQuizAnswer(state, btn));
+    });
+
+    const fb = $(`${p}-feedback`);
+    fb.hidden = true;
+    fb.className = "quiz-feedback";
+
+    const nextBtn = $(`btn-${p}-next`);
+    nextBtn.hidden = true;
+    nextBtn.textContent =
+      state.index === total - 1 ? "See My Results 🏆" : "Next Question →";
+  }
+
+  function handleQuizAnswer(state, clickedBtn) {
+    if (state.answered) return;
+    state.answered = true;
+
+    const p = state.prefix;
+    const q = state.questions[state.index];
+    const picked = clickedBtn.dataset.option;
+    const isCorrect = picked === q.answer;
+
+    const buttons = $(`${p}-options`).querySelectorAll(".quiz-option");
+    buttons.forEach((btn) => {
+      btn.disabled = true;
+      if (btn.dataset.option === q.answer) {
+        btn.classList.add("is-correct");
+      } else if (btn === clickedBtn && !isCorrect) {
+        btn.classList.add("is-wrong");
+      } else {
+        btn.classList.add("is-dim");
+      }
+    });
+
+    const fb = $(`${p}-feedback`);
+    if (isCorrect) {
+      state.score += 10;
+      state.correctCount += 1;
+      addPoints(10);
+      playSound("correct");
+      fb.className = "quiz-feedback is-correct";
+      fb.innerHTML = `<strong>🎉 Yay! Correct! (+10 pts)</strong>${escapeHtml(q.explanation)}`;
+    } else {
+      playSound("wrong");
+      fb.className = "quiz-feedback is-wrong";
+      fb.innerHTML = `<strong>😊 Good try! The answer is ${escapeHtml(q.answer)}.</strong>${escapeHtml(q.explanation)}`;
+    }
+
+    $(`${p}-score`).textContent = String(state.score);
+    fb.hidden = false;
+    $(`btn-${p}-next`).hidden = false;
+  }
+
+  function advanceQuiz(state) {
+    playSound("click");
+    if (state.index < state.questions.length - 1) {
+      state.index += 1;
+      renderQuizQuestion(state);
+    } else {
+      finishQuiz(state);
+    }
+  }
+
+  function finishQuiz(state) {
+    const p = state.prefix;
+    const total = state.questions.length;
+    const maxScore = total * 10;
+    const pct = Math.round((state.score / maxScore) * 100);
+    const stars = pct >= 80 ? "⭐⭐⭐" : pct >= 50 ? "⭐⭐" : "⭐";
+
+    updateBestScore(state.score);
+
+    let isNewBest = false;
+    if (p === "guess") {
+      if (state.score > progress.bestGuessScore) {
+        progress.bestGuessScore = state.score;
+        isNewBest = true;
+      }
+    } else if (p === "challenge") {
+      progress.completedChallenges += 1;
+      if (state.score > progress.bestChallengeScore) {
+        progress.bestChallengeScore = state.score;
+        isNewBest = true;
+      }
+      if (state.score >= 70) {
+        unlockBadge("geography-champion");
+      }
+    }
+    saveProgress();
+    updateHud();
+
+    playSound("fanfare");
+    fireConfetti(pct >= 70 ? 120 : 65);
+
+    const headline =
+      pct >= 90
+        ? "World Genius!"
+        : pct >= 70
+        ? "Amazing Explorer!"
+        : pct >= 40
+        ? "Great Discovering!"
+        : "Keep Exploring!";
+
+    const subtitle =
+      p === "challenge" && state.score >= 70
+        ? "You conquered the World Challenge and earned your Geography Champion badge!"
+        : "Every question helps you learn something wonderful about our planet!";
+
+    $(`${p}-stage`).hidden = true;
+    const resEl = $(`${p}-result`);
+    resEl.hidden = false;
+    resEl.innerHTML = `
+      <div class="result-trophy" aria-hidden="true">${pct >= 70 ? "🏆" : "🌟"}</div>
+      <h3 class="result-title">${headline}</h3>
+      <div class="result-stars" aria-label="Stars earned">${stars}</div>
+      <div class="result-score-big">${state.score} / ${maxScore} pts</div>
+      <p class="result-summary">${subtitle}</p>
+      <div class="result-stats-row">
+        <span class="result-stat-chip">✓ ${state.correctCount} of ${total} Right</span>
+        <span class="result-stat-chip">${isNewBest ? "🎉 New Best Score!" : `Best: ${p === "guess" ? progress.bestGuessScore : progress.bestChallengeScore} pts`}</span>
+      </div>
+      <div class="result-actions">
+        <button id="btn-${p}-again" class="btn btn-mint btn-lg" type="button">↻ Play Again</button>
+        <button id="btn-${p}-home" class="btn btn-primary btn-lg" type="button">Dashboard</button>
+      </div>
+    `;
+
+    $(`btn-${p}-again`).addEventListener("click", () => {
+      playSound("pop");
+      if (p === "guess") startGuessGame();
+      else startWorldChallenge();
+    });
+    $(`btn-${p}-home`).addEventListener("click", () => {
+      playSound("click");
+      showScreen("dashboard");
+    });
+  }
+
+  /* ===================================================
+     MODALS
+     =================================================== */
+  function openModal(id) {
+    if (id === "modal-badges") renderBadgesModal();
+    $(id).hidden = false;
+  }
+
+  function closeModal(id) {
+    $(id).hidden = true;
+  }
+
+  /* ===================================================
+     INITIALIZATION & EVENT WIRING
+     =================================================== */
+  function bindEvents() {
+    // Welcome screen
+    $("btn-start-explore").addEventListener("click", () => {
+      initAudio();
+      playSound("pop");
+      showScreen("dashboard");
+    });
+
+    $("btn-how-to-play").addEventListener("click", () => {
+      initAudio();
+      playSound("click");
+      openModal("modal-how-to-play");
+    });
+
+    $("btn-htp-go").addEventListener("click", () => {
+      initAudio();
+      playSound("pop");
+      closeModal("modal-how-to-play");
+      if (currentScreen === "welcome") showScreen("dashboard");
+    });
+
+    // Header navigation & audio
+    $("btn-header-back").addEventListener("click", handleBack);
+    $("btn-logo-home").addEventListener("click", () => {
+      playSound("click");
+      showScreen("dashboard");
+    });
+    $("btn-open-badges").addEventListener("click", () => {
+      playSound("click");
+      openModal("modal-badges");
+    });
+    $("btn-view-all-badges").addEventListener("click", () => {
+      playSound("click");
+      openModal("modal-badges");
+    });
+
+    $("btn-toggle-sfx").addEventListener("click", toggleSfx);
+    $("btn-welcome-sfx").addEventListener("click", toggleSfx);
+    $("btn-toggle-music").addEventListener("click", toggleMusic);
+    $("btn-welcome-music").addEventListener("click", toggleMusic);
+
+    // Dashboard game mode cards
+    document.querySelectorAll(".mode-card[data-nav]").forEach((card) => {
+      card.addEventListener("click", () => navigateToMode(card.dataset.nav));
+    });
+
+    // Country detail prev/next
+    $("btn-detail-prev").addEventListener("click", () => stepCountryDetail(-1));
+    $("btn-detail-next").addEventListener("click", () => stepCountryDetail(1));
+
+    // Match category menu
+    document.querySelectorAll(".cat-card[data-match-cat]").forEach((card) => {
+      card.addEventListener("click", () => {
+        initAudio();
+        playSound("pop");
+        startMatchGame(card.dataset.matchCat);
+        showScreen("match-game");
+      });
+    });
+
+    // Match game controls
+    $("btn-match-categories").addEventListener("click", () => {
+      playSound("click");
+      showScreen("match-menu");
+    });
+    $("btn-match-restart").addEventListener("click", () => {
+      playSound("pop");
+      startMatchGame(matchState.categoryKey);
+    });
+    $("btn-match-play-again").addEventListener("click", () => {
+      playSound("pop");
+      startMatchGame(matchState.categoryKey);
+    });
+    $("btn-match-back-cats").addEventListener("click", () => {
+      playSound("click");
+      showScreen("match-menu");
+    });
+    $("btn-match-home").addEventListener("click", () => {
+      playSound("click");
+      showScreen("dashboard");
+    });
+
+    // Guess quiz controls
+    $("btn-guess-restart").addEventListener("click", () => {
+      playSound("pop");
+      startGuessGame();
+    });
+    $("btn-guess-next").addEventListener("click", () => advanceQuiz(guessState));
+
+    // World Challenge controls
+    $("btn-challenge-restart").addEventListener("click", () => {
+      playSound("pop");
+      startWorldChallenge();
+    });
+    $("btn-challenge-next").addEventListener("click", () => advanceQuiz(challengeState));
+
+    // Modal closing (X button, backdrop click, Escape key)
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playSound("click");
+        closeModal(btn.dataset.closeModal);
+      });
+    });
+    document.querySelectorAll(".modal-overlay").forEach((overlay) => {
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay) {
+          playSound("click");
+          overlay.hidden = true;
+        }
+      });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        document.querySelectorAll(".modal-overlay").forEach((m) => {
+          m.hidden = true;
+        });
+      }
+    });
+
+    // Reset progress confirmation inside Badges modal
+    $("btn-reset-progress").addEventListener("click", () => {
+      playSound("click");
+      $("btn-reset-progress").hidden = true;
+      $("reset-confirm-box").hidden = false;
+    });
+    $("btn-reset-no").addEventListener("click", () => {
+      playSound("click");
+      $("reset-confirm-box").hidden = true;
+      $("btn-reset-progress").hidden = false;
+    });
+    $("btn-reset-yes").addEventListener("click", () => {
+      playSound("pop");
+      const sfxMuted = progress.sfxMuted;
+      const musicMuted = progress.musicMuted;
+      progress = defaultState();
+      progress.sfxMuted = sfxMuted;
+      progress.musicMuted = musicMuted;
+      saveProgress();
+      updateHud();
+      renderDashboardBadges();
+      renderBadgesModal();
+      if (currentScreen === "explore") renderCountriesGrid();
+    });
+  }
+
+  function init() {
+    updateAudioButtons();
+    updateHud();
+    renderDashboardBadges();
+    bindEvents();
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();

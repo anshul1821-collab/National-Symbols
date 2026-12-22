@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="lotus">
+  <defs>
+    <linearGradient id="lt-petal" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFE3EE"/>
+      <stop offset="100%" stop-color="#F285AE"/>
+    </linearGradient>
+  </defs>
+  <!-- Lily pad base -->
+  <ellipse cx="120" cy="176" rx="84" ry="26" fill="#68C48B" stroke="#4A3123" stroke-width="5"/>
+  <path d="M120,176 L192,166" stroke="#4A3123" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="120" cy="176" rx="64" ry="15" fill="#8CD8A4" opacity="0.55"/>
+  <!-- Back layer petals -->
+  <path d="M120,162 C68,142 36,102 52,72 C76,78 106,112 120,162 Z" fill="#F28BB2" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M120,162 C172,142 204,102 188,72 C164,78 134,112 120,162 Z" fill="#F28BB2" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M120,158 C88,120 76,68 94,46 C112,64 120,104 120,158 Z" fill="#F6A2C2" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M120,158 C152,120 164,68 146,46 C128,64 120,104 120,158 Z" fill="#F6A2C2" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Center tall petal -->
+  <path d="M120,156 C92,114 96,60 120,38 C144,60 148,114 120,156 Z" fill="url(#lt-petal)" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Front lower open petals -->
+  <path d="M120,168 C74,168 38,148 34,126 C64,118 100,136 120,168 Z" fill="#F9B8D1" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M120,168 C166,168 202,148 206,126 C176,118 140,136 120,168 Z" fill="#F9B8D1" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Sunny yellow seed center peeking out -->
+  <ellipse cx="120" cy="148" rx="22" ry="12" fill="#FFD166" stroke="#4A3123" stroke-width="4"/>
+  <circle cx="112" cy="147" r="2.2" fill="#C98A16"/>
+  <circle cx="120" cy="144" r="2.2" fill="#C98A16"/>
+  <circle cx="128" cy="147" r="2.2" fill="#C98A16"/>
+  <!-- Front smiling petals -->
+  <path d="M120,174 C92,174 72,158 78,136 C98,138 114,154 120,174 Z" fill="#FFD6E6" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M120,174 C148,174 168,158 162,136 C142,138 126,154 120,174 Z" fill="#FFD6E6" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="peony">
+  <!-- Lush green leaves behind -->
+  <path d="M88,154 C52,190 28,176 34,148 C56,136 78,142 88,154 Z" fill="#5DB26E" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M152,154 C188,190 212,176 206,148 C184,136 162,142 152,154 Z" fill="#5DB26E" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M118,172 C110,206 118,220 120,222 C122,220 130,206 122,172 Z" fill="#4B9A5B" stroke="#4A3123" stroke-width="4"/>
+  <!-- Full ruffled peony layers -->
+  <circle cx="168.0" cy="116.0" r="30" fill="#F27BA5" stroke="#4A3123" stroke-width="4.5"/><circle cx="153.9" cy="149.9" r="30" fill="#F27BA5" stroke="#4A3123" stroke-width="4.5"/><circle cx="120.0" cy="164.0" r="30" fill="#F27BA5" stroke="#4A3123" stroke-width="4.5"/><circle cx="86.1" cy="149.9" r="30" fill="#F27BA5" stroke="#4A3123" stroke-width="4.5"/><circle cx="72.0" cy="116.0" r="30" fill="#F27BA5" stroke="#4A3123" stroke-width="4.5"/><circle cx="86.1" cy="82.1" r="30" fill="#F27BA5" stroke="#4A3123" stroke-width="4.5"/><circle cx="120.0" cy="68.0" r="30" fill="#F27BA5" stroke="#4A3123" stroke-width="4.5"/><circle cx="153.9" cy="82.1" r="30" fill="#F27BA5" stroke="#4A3123" stroke-width="4.5"/>
+  <circle cx="146.6" cy="124.7" r="24" fill="#FFA4C5" stroke="#4A3123" stroke-width="4"/><circle cx="129.8" cy="142.2" r="24" fill="#FFA4C5" stroke="#4A3123" stroke-width="4"/><circle cx="105.6" cy="140.0" r="24" fill="#FFA4C5" stroke="#4A3123" stroke-width="4"/><circle cx="92.3" cy="119.8" r="24" fill="#FFA4C5" stroke="#4A3123" stroke-width="4"/><circle cx="99.8" cy="96.7" r="24" fill="#FFA4C5" stroke="#4A3123" stroke-width="4"/><circle cx="122.5" cy="88.1" r="24" fill="#FFA4C5" stroke="#4A3123" stroke-width="4"/><circle cx="143.4" cy="100.6" r="24" fill="#FFA4C5" stroke="#4A3123" stroke-width="4"/>
+  <circle cx="132.8" cy="118.3" r="16" fill="#FFC9DC" stroke="#4A3123" stroke-width="3.6"/><circle cx="121.8" cy="128.9" r="16" fill="#FFC9DC" stroke="#4A3123" stroke-width="3.6"/><circle cx="108.3" cy="121.7" r="16" fill="#FFC9DC" stroke="#4A3123" stroke-width="3.6"/><circle cx="111.0" cy="106.6" r="16" fill="#FFC9DC" stroke="#4A3123" stroke-width="3.6"/><circle cx="126.1" cy="104.5" r="16" fill="#FFC9DC" stroke="#4A3123" stroke-width="3.6"/>
+  <!-- Golden fluffy center -->
+  <circle cx="120" cy="116" r="14" fill="#FFD166" stroke="#4A3123" stroke-width="3.5"/>
+  <circle cx="115" cy="112" r="2.2" fill="#C98A16"/>
+  <circle cx="124" cy="113" r="2.2" fill="#C98A16"/>
+  <circle cx="120" cy="121" r="2.2" fill="#C98A16"/>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="cattleya">
+  <defs>
+    <linearGradient id="ct-lip" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#D9459F"/>
+      <stop offset="100%" stop-color="#8A1C6B"/>
+    </linearGradient>
+  </defs>
+  <!-- Two bright green orchid leaves -->
+  <path d="M116,162 C78,184 48,196 36,184 C52,162 84,152 116,162 Z" fill="#55B06B" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M124,162 C162,184 192,196 204,184 C188,162 156,152 124,162 Z" fill="#55B06B" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- 3 narrow pointed orchid sepals -->
+  <path d="M120,118 C108,74 112,38 120,28 C128,38 132,74 120,118 Z" fill="#C67CE0" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M116,124 C78,142 52,166 48,176 C68,176 96,156 116,124 Z" fill="#C67CE0" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M124,124 C162,142 188,166 192,176 C172,176 144,156 124,124 Z" fill="#C67CE0" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- 2 broad ruffly lavender-pink side petals -->
+  <path d="M118,118 C72,126 32,96 42,68 C58,48 96,68 118,118 Z" fill="#DDA0F2" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M122,118 C168,126 208,96 198,68 C182,48 144,68 122,118 Z" fill="#DDA0F2" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Iconic deep magenta & golden-throat ruffled lip -->
+  <path d="M120,116 C92,114 82,144 90,170 C98,194 142,194 150,170 C158,144 148,114 120,116 Z" fill="url(#ct-lip)" stroke="#4A3123" stroke-width="4.8" stroke-linejoin="round"/>
+  <path d="M120,118 C104,124 102,142 110,152 C116,158 124,158 130,152 C138,142 136,124 120,118 Z" fill="#FFD166" stroke="#4A3123" stroke-width="3.2"/>
+</svg>

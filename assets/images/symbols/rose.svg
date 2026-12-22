@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="rose">
+  <defs>
+    <radialGradient id="rs-outer" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FF7886"/>
+      <stop offset="100%" stop-color="#CC293B"/>
+    </radialGradient>
+  </defs>
+  <!-- Stem & leaves -->
+  <path d="M120,126 C118,162 122,190 120,212" stroke="#4D9E61" stroke-width="11" stroke-linecap="round" fill="none"/>
+  <path d="M120,126 C118,162 122,190 120,212" stroke="#4A3123" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.25"/>
+  <path d="M116,174 C82,172 60,152 64,132 C88,134 108,150 116,174 Z" fill="#63BA73" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M124,186 C158,184 182,162 178,142 C152,144 134,162 124,186 Z" fill="#63BA73" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Cute green sepals -->
+  <path d="M100,122 L82,138 L108,134 Z M140,122 L158,138 L132,134 Z" fill="#4D9E61" stroke="#4A3123" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Rose outer petals -->
+  <path d="M120,38 C164,34 190,68 178,104 C166,134 134,142 120,140 C106,142 74,134 62,104 C50,68 76,34 120,38 Z" fill="url(#rs-outer)" stroke="#4A3123" stroke-width="5"/>
+  <!-- Swirled layered inner petals -->
+  <path d="M84,84 C82,56 120,44 148,60 C168,74 162,108 136,118 C108,128 86,108 84,84 Z" fill="#E84355" stroke="#4A3123" stroke-width="4.2"/>
+  <path d="M98,84 C100,64 128,58 140,74 C150,90 138,108 118,108 C102,108 96,96 98,84 Z" fill="#FF6B7A" stroke="#4A3123" stroke-width="4"/>
+  <path d="M112,84 C112,72 130,72 132,84 C132,96 110,98 112,84 Z" fill="#C92A3D" stroke="#4A3123" stroke-width="3.8"/>
+  <!-- Subtle highlight -->
+  <path d="M78,66 C86,52 100,46 112,48" fill="none" stroke="#FFAAB3" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+</svg>

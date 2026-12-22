@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="bunchberry">
+<!-- Four green woodland leaves -->
+  <g transform="rotate(45 120 120)"><path d="M120,120 C102,94 102,52 120,30 C138,52 138,94 120,120 Z" fill="#5CB570" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/><path d="M120,114 L120,44" stroke="#3F854E" stroke-width="2.6" stroke-linecap="round"/></g>
+  <g transform="rotate(135 120 120)"><path d="M120,120 C102,94 102,52 120,30 C138,52 138,94 120,120 Z" fill="#5CB570" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/><path d="M120,114 L120,44" stroke="#3F854E" stroke-width="2.6" stroke-linecap="round"/></g>
+  <g transform="rotate(225 120 120)"><path d="M120,120 C102,94 102,52 120,30 C138,52 138,94 120,120 Z" fill="#5CB570" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/><path d="M120,114 L120,44" stroke="#3F854E" stroke-width="2.6" stroke-linecap="round"/></g>
+  <g transform="rotate(315 120 120)"><path d="M120,120 C102,94 102,52 120,30 C138,52 138,94 120,120 Z" fill="#5CB570" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/><path d="M120,114 L120,44" stroke="#3F854E" stroke-width="2.6" stroke-linecap="round"/></g>
+  <!-- Four white petal-like bracts -->
+  <g transform="rotate(0 120 120)"><path d="M120,114 C90,104 82,66 120,46 C158,66 150,104 120,114 Z" fill="#FFFDF7" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/></g>
+  <g transform="rotate(90 120 120)"><path d="M120,114 C90,104 82,66 120,46 C158,66 150,104 120,114 Z" fill="#FFFDF7" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/></g>
+  <g transform="rotate(180 120 120)"><path d="M120,114 C90,104 82,66 120,46 C158,66 150,104 120,114 Z" fill="#FFFDF7" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/></g>
+  <g transform="rotate(270 120 120)"><path d="M120,114 C90,104 82,66 120,46 C158,66 150,104 120,114 Z" fill="#FFFDF7" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/></g>
+  <!-- Iconic red berry cluster -->
+  <circle cx="120" cy="108" r="8.5" fill="#E84040" stroke="#4A3123" stroke-width="3.2"/><circle cx="117.5" cy="105.5" r="2.5" fill="#FF9E9E"/>
+  <circle cx="109" cy="117" r="8.5" fill="#E84040" stroke="#4A3123" stroke-width="3.2"/><circle cx="106.5" cy="114.5" r="2.5" fill="#FF9E9E"/>
+  <circle cx="131" cy="117" r="8.5" fill="#E84040" stroke="#4A3123" stroke-width="3.2"/><circle cx="128.5" cy="114.5" r="2.5" fill="#FF9E9E"/>
+  <circle cx="114" cy="128" r="8.5" fill="#E84040" stroke="#4A3123" stroke-width="3.2"/><circle cx="111.5" cy="125.5" r="2.5" fill="#FF9E9E"/>
+  <circle cx="126" cy="128" r="8.5" fill="#E84040" stroke="#4A3123" stroke-width="3.2"/><circle cx="123.5" cy="125.5" r="2.5" fill="#FF9E9E"/>
+  <circle cx="120" cy="120" r="8.5" fill="#E84040" stroke="#4A3123" stroke-width="3.2"/><circle cx="117.5" cy="117.5" r="2.5" fill="#FF9E9E"/>
+</svg>

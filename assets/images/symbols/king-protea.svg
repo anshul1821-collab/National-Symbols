@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="king-protea">
+  <defs>
+    <radialGradient id="kp-dome" cx="50%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#FFFDF5"/>
+      <stop offset="100%" stop-color="#F2DDC4"/>
+    </radialGradient>
+  </defs>
+  <!-- Strong stem & rounded protea leaves -->
+  <path d="M120,162 L120,214" stroke="#4D8F5E" stroke-width="11" stroke-linecap="round"/>
+  <path d="M116,184 C74,196 42,182 38,162 C68,154 96,166 116,184 Z" fill="#5CA86F" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M124,184 C166,196 198,182 202,162 C172,154 144,166 124,184 Z" fill="#5CA86F" stroke="#4A3123" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Outer crown bracts (deep pink) -->
+  <g transform="rotate(-66 120 156)"><path d="M120,156 C98,116 102,68 120,40 C138,68 142,116 120,156 Z" fill="#E86E97" stroke="#4A3123" stroke-width="4.2" stroke-linejoin="round"/></g><g transform="rotate(-44 120 156)"><path d="M120,156 C98,116 102,68 120,40 C138,68 142,116 120,156 Z" fill="#E86E97" stroke="#4A3123" stroke-width="4.2" stroke-linejoin="round"/></g><g transform="rotate(-22 120 156)"><path d="M120,156 C98,116 102,68 120,40 C138,68 142,116 120,156 Z" fill="#E86E97" stroke="#4A3123" stroke-width="4.2" stroke-linejoin="round"/></g><g transform="rotate(0 120 156)"><path d="M120,156 C98,116 102,68 120,40 C138,68 142,116 120,156 Z" fill="#E86E97" stroke="#4A3123" stroke-width="4.2" stroke-linejoin="round"/></g><g transform="rotate(22 120 156)"><path d="M120,156 C98,116 102,68 120,40 C138,68 142,116 120,156 Z" fill="#E86E97" stroke="#4A3123" stroke-width="4.2" stroke-linejoin="round"/></g><g transform="rotate(44 120 156)"><path d="M120,156 C98,116 102,68 120,40 C138,68 142,116 120,156 Z" fill="#E86E97" stroke="#4A3123" stroke-width="4.2" stroke-linejoin="round"/></g><g transform="rotate(66 120 156)"><path d="M120,156 C98,116 102,68 120,40 C138,68 142,116 120,156 Z" fill="#E86E97" stroke="#4A3123" stroke-width="4.2" stroke-linejoin="round"/></g>
+  <!-- Fluffy cream dome center -->
+  <path d="M74,148 C74,98 166,98 166,148 C154,168 86,168 74,148 Z" fill="url(#kp-dome)" stroke="#4A3123" stroke-width="4.5"/>
+  <!-- Soft fuzzy vertical texture -->
+  <path d="M96,142 v-22 M108,140 v-28 M120,140 v-30 M132,140 v-28 M144,142 v-22" stroke="#E0C3A4" stroke-width="3" stroke-linecap="round"/>
+  <!-- Inner shorter soft pink crown petals -->
+  <g transform="rotate(-55 120 158)"><path d="M120,158 C104,128 106,92 120,66 C134,92 136,128 120,158 Z" fill="#FFB3CB" stroke="#4A3123" stroke-width="4" stroke-linejoin="round"/></g><g transform="rotate(-33 120 158)"><path d="M120,158 C104,128 106,92 120,66 C134,92 136,128 120,158 Z" fill="#FFB3CB" stroke="#4A3123" stroke-width="4" stroke-linejoin="round"/></g><g transform="rotate(-11 120 158)"><path d="M120,158 C104,128 106,92 120,66 C134,92 136,128 120,158 Z" fill="#FFB3CB" stroke="#4A3123" stroke-width="4" stroke-linejoin="round"/></g><g transform="rotate(11 120 158)"><path d="M120,158 C104,128 106,92 120,66 C134,92 136,128 120,158 Z" fill="#FFB3CB" stroke="#4A3123" stroke-width="4" stroke-linejoin="round"/></g><g transform="rotate(33 120 158)"><path d="M120,158 C104,128 106,92 120,66 C134,92 136,128 120,158 Z" fill="#FFB3CB" stroke="#4A3123" stroke-width="4" stroke-linejoin="round"/></g><g transform="rotate(55 120 158)"><path d="M120,158 C104,128 106,92 120,66 C134,92 136,128 120,158 Z" fill="#FFB3CB" stroke="#4A3123" stroke-width="4" stroke-linejoin="round"/></g>
+</svg>

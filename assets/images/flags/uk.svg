@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" role="img" aria-label="uk flag">
+  <defs>
+    <clipPath id="uk-box"><rect width="300" height="200"/></clipPath>
+    <clipPath id="uk-diag">
+      <path d="M150,100 h150 v100 z M150,100 v100 h-150 z M150,100 h-150 v-100 z M150,100 v-100 h150 z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#uk-box)">
+    <rect width="300" height="200" fill="#012169"/>
+    <path d="M0,0 L300,200 M300,0 L0,200" stroke="#FFFFFF" stroke-width="40"/>
+    <path d="M0,0 L300,200 M300,0 L0,200" stroke="#C8102E" stroke-width="26" clip-path="url(#uk-diag)"/>
+    <path d="M150,0 V200 M0,100 H300" stroke="#FFFFFF" stroke-width="64"/>
+    <path d="M150,0 V200 M0,100 H300" stroke="#C8102E" stroke-width="38"/>
+  </g>
+</svg>
