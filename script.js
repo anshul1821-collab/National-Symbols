@@ -358,6 +358,7 @@
     updateHud();
     renderDashboardBadges();
     queueBadgeToast(badge);
+    emitCompanion("BADGE_UNLOCKED", { id: badge.id, name: badge.name });
     return true;
   }
 
@@ -518,6 +519,7 @@
 
     updateHud();
     if (name === "dashboard") renderDashboardBadges();
+    emitCompanion("SCREEN_CHANGED", { screen: name });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -708,6 +710,7 @@
     `;
 
     showScreen("country-detail");
+    emitCompanion("COUNTRY_SELECTED", { countryId: country.id, countryName: country.name });
   }
 
   function stepCountryDetail(delta) {
@@ -889,12 +892,15 @@
       updateMatchHud();
       matchState.locked = false;
 
+      emitCompanion("CORRECT_MATCH", { country: country.name, category: cat.key });
+
       if (matchState.matchedIds.size === matchState.pairs.length) {
         finishMatchRound();
       }
     } else {
       playSound("wrong");
       setMatchFeedback("Oops! Try Again! No points lost.", "is-wrong");
+      emitCompanion("INCORRECT_MATCH", { category: cat.key });
 
       const pCard = document.querySelector(`[data-pic-id="${picId}"]`);
       const cCard = document.querySelector(`[data-country-id="${countryId}"]`);
@@ -932,6 +938,13 @@
 
       $("match-board").hidden = true;
       $("match-complete").hidden = false;
+
+      const allMatchesDone = progress.completedMatches.length >= 4;
+      emitCompanion(allMatchesDone ? "GAME_COMPLETED" : "LEVEL_COMPLETED", {
+        source: "match",
+        category: cat.key,
+        score: matchState.roundScore
+      });
 
       if (cat.badgeId) {
         unlockBadge(cat.badgeId);
@@ -1205,10 +1218,12 @@
       playSound("correct");
       fb.className = "quiz-feedback is-correct";
       fb.innerHTML = `<strong>🎉 Yay! Correct! (+10 pts)</strong>${escapeHtml(q.explanation)}`;
+      emitCompanion("CORRECT_ANSWER", { source: p });
     } else {
       playSound("wrong");
       fb.className = "quiz-feedback is-wrong";
       fb.innerHTML = `<strong>😊 Good try! The answer is ${escapeHtml(q.answer)}.</strong>${escapeHtml(q.explanation)}`;
+      emitCompanion("INCORRECT_ANSWER", { source: p });
     }
 
     $(`${p}-score`).textContent = String(state.score);
@@ -1299,6 +1314,12 @@
       playSound("click");
       showScreen("dashboard");
     });
+
+    emitCompanion(p === "challenge" ? "GAME_COMPLETED" : "LEVEL_COMPLETED", {
+      source: p,
+      score: state.score,
+      maxScore
+    });
   }
 
   /* ===================================================
@@ -1322,6 +1343,7 @@
       initAudio();
       playSound("pop");
       showScreen("dashboard");
+      emitCompanion("GAME_STARTED");
     });
 
     $("btn-how-to-play").addEventListener("click", () => {
@@ -1460,6 +1482,55 @@
       if (currentScreen === "explore") renderCountriesGrid();
     });
   }
+
+  // Thin companion event emitter (keeps agent cleanly decoupled from game logic)
+  function emitCompanion(eventName, detail = {}) {
+    if (window.worldExplorerAgent && typeof window.worldExplorerAgent.emit === "function") {
+      window.worldExplorerAgent.emit(eventName, detail);
+    }
+  }
+
+  // Read-only context bridge for World Explorer companion (no mutations!)
+  window.getWorldGameContext = function () {
+    const detailCountry =
+      currentScreen === "country-detail" && activeDetailId
+        ? getCountryById(activeDetailId)
+        : null;
+    const activeQuiz =
+      currentScreen === "guess"
+        ? guessState
+        : currentScreen === "challenge"
+        ? challengeState
+        : null;
+    const unmatched = matchState.pairs
+      .filter((c) => !matchState.matchedIds.has(c.id))
+      .map((c) => c.id);
+
+    return {
+      screen: currentScreen,
+      countryId: detailCountry ? detailCountry.id : null,
+      countryName: detailCountry ? detailCountry.name : null,
+      matchCategory: matchState.categoryKey,
+      matchSelectedPicId: matchState.selectedPicId,
+      matchUnmatchedIds: unmatched,
+      matchCompleted:
+        matchState.pairs.length > 0 && matchState.matchedIds.size === matchState.pairs.length,
+      quizQuestion:
+        activeQuiz && activeQuiz.questions[activeQuiz.index]
+          ? {
+              categoryLabel: activeQuiz.questions[activeQuiz.index].categoryLabel,
+              question: activeQuiz.questions[activeQuiz.index].question,
+              answer: activeQuiz.questions[activeQuiz.index].answer
+            }
+          : null,
+      quizAnswered: activeQuiz ? activeQuiz.answered : false,
+      totalScore: progress.totalScore,
+      bestScore: progress.bestScore,
+      exploredCountries: progress.exploredCountries.slice(),
+      completedMatches: progress.completedMatches.slice(),
+      badges: progress.badges.slice()
+    };
+  };
 
   function init() {
     updateAudioButtons();
