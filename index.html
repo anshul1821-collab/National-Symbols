@@ -313,21 +313,35 @@
     </section>
 
     <!-- ===================================================
-         3B. COUNTRY DETAIL PAGE (Passport)
+         3B. COUNTRY DETAIL PAGE (Two-Column Interactive Passport)
          =================================================== -->
     <section id="screen-country-detail" class="screen screen-detail" aria-label="Country Details" hidden>
-      <div class="detail-nav-bar">
-        <button id="btn-detail-prev" class="btn btn-soft btn-sm" type="button">← Previous</button>
-        <span id="detail-counter" class="detail-counter">1 of 10</span>
-        <button id="btn-detail-next" class="btn btn-soft btn-sm" type="button">Next →</button>
+      <!-- Left Column (~45%): Dedicated 3D Globe Stage + Controls + Mascot Dock -->
+      <div class="atlas-detail-left">
+        <div id="atlas-detail-globe-slot" class="atlas-detail-globe-slot" aria-label="Interactive 3D Globe area"></div>
+
+        <div class="atlas-detail-stage-controls">
+          <div class="atlas-detail-globe-bar">
+            <span class="atlas-detail-hint">Drag globe to spin</span>
+            <button id="btn-detail-zoom-out" class="atlas-ctrl-btn" type="button" aria-label="Zoom out">−</button>
+            <button id="btn-detail-zoom-in" class="atlas-ctrl-btn" type="button" aria-label="Zoom in">+</button>
+            <button id="btn-detail-reset" class="atlas-ctrl-btn atlas-ctrl-reset" type="button" aria-label="Re-center country">↺ Center</button>
+          </div>
+        </div>
+
+        <!-- Dedicated space where fixed Exploro companion docks on desktop (zero overlap!) -->
+        <div id="atlas-detail-mascot-slot" class="atlas-detail-mascot-slot" aria-hidden="true"></div>
       </div>
 
-      <article id="country-detail-content" class="country-detail-shell"></article>
+      <!-- Right Column (~55%): Aligned Navigation, Country Hero, 3 Symbol Cards, Fun Facts -->
+      <div class="atlas-detail-right">
+        <div class="detail-nav-bar">
+          <button id="btn-detail-prev" class="btn btn-soft btn-sm" type="button">← Previous</button>
+          <span id="detail-counter" class="detail-counter">1 of 10</span>
+          <button id="btn-detail-next" class="btn btn-soft btn-sm" type="button">Next →</button>
+        </div>
 
-      <div class="atlas-detail-globe-bar">
-        <button id="btn-detail-zoom-out" class="atlas-ctrl-btn" type="button" aria-label="Zoom out">−</button>
-        <button id="btn-detail-zoom-in" class="atlas-ctrl-btn" type="button" aria-label="Zoom in">+</button>
-        <button id="btn-detail-reset" class="atlas-ctrl-btn atlas-ctrl-reset" type="button" aria-label="Re-center country">↺ Center</button>
+        <article id="country-detail-content" class="country-detail-shell"></article>
       </div>
     </section>
 

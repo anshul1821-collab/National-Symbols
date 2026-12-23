@@ -435,13 +435,18 @@ function updateMarkerLabelPosition() {
   const rawX = rect.left + (tmpLabelProj.x * 0.5 + 0.5) * rect.width;
   const rawY = rect.top + (-tmpLabelProj.y * 0.5 + 0.5) * rect.height - 20;
 
-  // Keep label safely inside visible viewport & clear of right-side Country Detail panel on desktop
-  const maxRight =
-    atlasDetailOpen && rect.width > 960
-      ? Math.max(120, Math.min(rect.right - 595, rect.left + rect.width * 0.48))
-      : rect.right - 78;
-  const clampedX = THREE.MathUtils.clamp(rawX, rect.left + 78, Math.max(rect.left + 78, maxRight));
-  const clampedY = THREE.MathUtils.clamp(rawY, rect.top + 86, rect.bottom - 52);
+  // Keep label safely inside visible viewport & strictly inside the globe slot on desktop Country Detail
+  const slotEl = atlasDetailOpen ? document.getElementById("atlas-detail-globe-slot") : null;
+  const slotRect = slotEl ? slotEl.getBoundingClientRect() : null;
+  const useSlotBounds = Boolean(slotRect && slotRect.width > 120 && slotRect.height > 120 && rect.width > 960);
+
+  const minX = useSlotBounds ? Math.max(rect.left + 72, slotRect.left + 76) : rect.left + 78;
+  const maxX = useSlotBounds ? Math.min(rect.right - 72, slotRect.right - 76) : rect.right - 78;
+  const minY = useSlotBounds ? Math.max(rect.top + 82, slotRect.top + 48) : rect.top + 86;
+  const maxY = useSlotBounds ? Math.min(rect.bottom - 36, slotRect.bottom - 18) : rect.bottom - 52;
+
+  const clampedX = THREE.MathUtils.clamp(rawX, minX, Math.max(minX, maxX));
+  const clampedY = THREE.MathUtils.clamp(rawY, minY, Math.max(minY, maxY));
 
   populateMarkerLabel(entry.country);
   markerLabelEl.style.left = `${Math.round(clampedX)}px`;
@@ -1490,6 +1495,15 @@ function focusCountry(countryId, { openDetail = true, instant = false } = {}) {
     buildTravelArc(fromVec, newVec);
   }
   applyLayoutTargets(Boolean(instant));
+  if (atlasDetailOpen) {
+    syncMascotDock();
+    requestAnimationFrame(() => {
+      if (!isActive || sceneMode !== "explore" || !atlasDetailOpen) return;
+      syncMascotDock();
+      applyLayoutTargets(Boolean(instant));
+      renderNow();
+    });
+  }
 
   const endQ = getTargetQuatForLatLon(country.lat, country.lon);
   if (instant || reducedMotion()) {
@@ -1662,25 +1676,72 @@ function applyLayoutTargets(snap = false) {
   const resized = syncCanvasSize(snap && lastCanvasW === 0);
   const w = Math.max(window.innerWidth || 1, 1);
 
+  const cw = Math.max((containerEl && !containerEl.hidden ? containerEl.clientWidth : 0) || w, 1);
+  const ch = Math.max((containerEl && !containerEl.hidden ? containerEl.clientHeight : 0) || window.innerHeight || 1, 1);
+  const canvasRect = canvasEl ? canvasEl.getBoundingClientRect() : { left: 0, top: 0, width: cw, height: ch };
+  const viewW = Math.max(canvasRect.width || cw, 1);
+  const viewH = Math.max(canvasRect.height || ch, 1);
+  const viewAspect = viewW / viewH;
+
   if (sceneMode === "explore") {
     const contMeta =
       !selectedCountryId && selectedContinent && selectedContinent !== "All"
         ? CONTINENT_META[selectedContinent]
         : null;
-    if (w <= 640) {
-      targetCamZ = atlasDetailOpen ? 7.8 : contMeta ? contMeta.camZMobile : 7.6;
-      targetEarthPos.set(0, atlasDetailOpen ? 1.55 : 0.95, -0.2);
-      targetEarthScale = atlasDetailOpen ? 0.72 : 0.84;
+    if (atlasDetailOpen) {
+      const slotEl = document.getElementById("atlas-detail-globe-slot");
+      const slotRect = slotEl ? slotEl.getBoundingClientRect() : null;
+      const hasSlot = Boolean(slotRect && slotRect.width > 100 && slotRect.height > 100);
+
+      if (w <= 960) {
+        const camZ = selectedCountryId ? 6.6 : 7.0;
+        const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * camZ;
+        if (hasSlot) {
+          const slotCy = slotRect.top + slotRect.height * 0.5;
+          const ndcY = -((slotCy - canvasRect.top) / viewH) * 2 + 1;
+          const minPx = Math.min(slotRect.width, slotRect.height);
+          const maxAtmoR = ((minPx * 0.45) / viewH) * (2 * halfH);
+          targetCamZ = camZ;
+          targetEarthPos.set(0, ndcY * halfH, 0);
+          targetEarthScale = THREE.MathUtils.clamp(maxAtmoR / 2.5, 0.52, 0.92);
+        } else {
+          targetCamZ = 7.6;
+          targetEarthPos.set(0, 1.45, -0.2);
+          targetEarthScale = 0.72;
+        }
+      } else {
+        // Mathematically center the 3D Earth & atmosphere glow inside the left 45% globe slot!
+        const camZ = selectedCountryId ? 6.35 : 6.75;
+        const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * camZ;
+        const halfW = halfH * viewAspect;
+
+        if (hasSlot) {
+          const slotCx = slotRect.left + slotRect.width * 0.5;
+          const slotCy = slotRect.top + slotRect.height * 0.5;
+          const ndcX = ((slotCx - canvasRect.left) / viewW) * 2 - 1;
+          const ndcY = -((slotCy - canvasRect.top) / viewH) * 2 + 1;
+          const minSlotPx = Math.min(slotRect.width, slotRect.height);
+          // Leave clean margin around atmospheric glow (r = 2.50) so nothing ever clips!
+          const maxAtmoWorldR = ((minSlotPx * 0.455) / viewH) * (2 * halfH);
+
+          targetCamZ = camZ;
+          targetEarthPos.set(ndcX * halfW, ndcY * halfH, 0);
+          targetEarthScale = THREE.MathUtils.clamp(maxAtmoWorldR / 2.5, 0.54, 1.24);
+        } else {
+          targetCamZ = 6.35;
+          targetEarthPos.set(-2.05, 0.12, 0);
+          targetEarthScale = 0.86;
+        }
+      }
+    } else if (w <= 640) {
+      targetCamZ = contMeta ? contMeta.camZMobile : 7.6;
+      targetEarthPos.set(0, 0.95, -0.2);
+      targetEarthScale = 0.84;
     } else if (w <= 960) {
       // Matches atlas-explore.css max-width: 960px stacked layout
-      targetCamZ = atlasDetailOpen ? 7.8 : contMeta ? contMeta.camZMobile - 0.2 : 7.4;
-      targetEarthPos.set(0, atlasDetailOpen ? 1.5 : 0.82, -0.2);
-      targetEarthScale = atlasDetailOpen ? 0.74 : 0.88;
-    } else if (atlasDetailOpen) {
-      // Shift Earth cleanly into the left open half beside the info panel
-      targetCamZ = selectedCountryId ? 6.15 : 6.65;
-      targetEarthPos.set(-2.02, 0.22, 0);
-      targetEarthScale = 0.92;
+      targetCamZ = contMeta ? contMeta.camZMobile - 0.2 : 7.4;
+      targetEarthPos.set(0, 0.82, -0.2);
+      targetEarthScale = 0.88;
     } else {
       targetCamZ = selectedCountryId ? 6.0 : contMeta ? contMeta.camZDesktop : 6.55;
       targetEarthPos.set(0, contMeta ? 0.3 : 0.42, 0);
@@ -1959,6 +2020,11 @@ function tick(now) {
     camera.position.x = Number.isFinite(smoothPointerX) ? smoothPointerX * 0.28 : 0;
     camera.position.y = Number.isFinite(smoothPointerY) ? 0.2 + smoothPointerY * 0.2 : 0.2;
     camera.lookAt(0, 0, -0.15);
+  } else if (sceneMode === "explore" && atlasDetailOpen) {
+    // Keep camera strictly centered on axis so slot projection math matches 1:1
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, 0, lerpK);
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, 0, lerpK);
+    camera.lookAt(0, 0, 0);
   } else {
     const nx = THREE.MathUtils.lerp(camera.position.x, 0, lerpK);
     const ny = THREE.MathUtils.lerp(camera.position.y, 0.12, lerpK);
@@ -1984,6 +2050,24 @@ function stopLoop() {
     rafId = null;
   }
   lastTs = null;
+}
+
+function syncMascotDock() {
+  const docEl = document.documentElement;
+  if (sceneMode !== "explore" || !atlasDetailOpen || window.innerWidth <= 960) {
+    docEl.style.removeProperty("--we-dock-left");
+    docEl.style.removeProperty("--we-dock-bottom");
+    docEl.style.removeProperty("--we-dock-width");
+    return;
+  }
+  const slot = document.getElementById("atlas-detail-mascot-slot");
+  if (!slot) return;
+  const r = slot.getBoundingClientRect();
+  if (r.width > 60 && r.height > 40) {
+    docEl.style.setProperty("--we-dock-left", `${Math.round(r.left)}px`);
+    docEl.style.setProperty("--we-dock-bottom", `${Math.max(10, Math.round(window.innerHeight - r.bottom))}px`);
+    docEl.style.setProperty("--we-dock-width", `${Math.round(r.width)}px`);
+  }
 }
 
 /* ===================================================
@@ -2031,12 +2115,22 @@ function setSceneMode(mode, opts = {}) {
   if (isActive) {
     if (!initialized) initScene();
     updateRegionBanner();
-    applyLayoutTargets(false);
+    syncMascotDock();
+    applyLayoutTargets(valid === "explore" && atlasDetailOpen);
     updateOrbitPositions();
     renderNow();
+    if (valid === "explore" && atlasDetailOpen) {
+      requestAnimationFrame(() => {
+        if (!isActive || sceneMode !== "explore" || !atlasDetailOpen) return;
+        syncMascotDock();
+        applyLayoutTargets(true);
+        renderNow();
+      });
+    }
     if (!reducedMotion()) startLoop();
     else stopLoop();
   } else {
+    syncMascotDock();
     stopLoop();
   }
 }
@@ -2078,8 +2172,22 @@ function init() {
   else setSceneMode("off");
 
   window.addEventListener("resize", () => {
-    if (isActive) applyLayoutTargets(false);
+    if (isActive) {
+      syncMascotDock();
+      applyLayoutTargets(false);
+    }
   });
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (isActive && sceneMode === "explore" && atlasDetailOpen) {
+        syncMascotDock();
+        applyLayoutTargets(false);
+      }
+    },
+    { passive: true }
+  );
 
   window.addEventListener(
     "pointermove",

@@ -715,7 +715,7 @@
     };
   }
 
-  function buildSymbolCardHtml(typeLabel, emojiFallback, symbol, countryId, prop, countryName) {
+  function buildSymbolCardHtml(typeLabel, emojiFallback, symbol, countryId, prop) {
     const isNone = !symbol || symbol.status === "none";
     const media = isNone ? null : getSymbolMedia(countryId, prop, symbol);
     const artHtml = isNone
@@ -730,11 +730,10 @@
              onerror="if(this.dataset.fb && this.getAttribute('src')!==this.dataset.fb){this.src=this.dataset.fb;}"
            />
          </div>`;
-    const typeText = countryName ? `${typeLabel} · ${countryName}` : typeLabel;
     const sciHtml =
       media && media.scientificName
         ? `<span class="symbol-sci-name">${escapeHtml(media.scientificName)}</span>`
-        : "";
+        : `<span class="symbol-sci-name" aria-hidden="true">&nbsp;</span>`;
     const factHtml =
       media && media.shortFact
         ? `<p class="symbol-short-fact">💡 ${escapeHtml(media.shortFact)}</p>`
@@ -746,14 +745,16 @@
 
     return `
       <div class="symbol-card">
-        <span class="symbol-card-type">${escapeHtml(typeText)}</span>
+        <span class="symbol-card-type">${escapeHtml(typeLabel)}</span>
         ${artHtml}
         <h4 class="symbol-name">${escapeHtml(isNone ? "Not officially designated" : symbol.name)}</h4>
         ${sciHtml}
         ${getStatusPillHtml(symbol)}
         <p class="symbol-desc">${escapeHtml(symbol.description)}</p>
-        ${factHtml}
-        ${creditHtml}
+        <div class="symbol-card-footer">
+          ${factHtml}
+          ${creditHtml}
+        </div>
       </div>
     `;
   }
@@ -785,13 +786,17 @@
         <div class="detail-flag-box">
           <img src="${country.flag.image}" alt="${escapeHtml(country.flag.name)}" />
         </div>
-        <div>
-          <h2 class="detail-country-name">${escapeHtml(country.name)}</h2>
-          <p class="detail-tagline">${escapeHtml(country.tagline)}</p>
+        <div class="detail-hero-body">
+          <div class="detail-hero-head">
+            <div>
+              <h2 class="detail-country-name">${escapeHtml(country.name)}</h2>
+              <p class="detail-tagline">${escapeHtml(country.tagline)}</p>
+            </div>
+            ${getStatusPillHtml(country.flag)}
+          </div>
           <div class="detail-meta-chips">
             <span class="meta-chip">🏛️ Capital: ${capitalText}</span>
             <span class="meta-chip">🗺️ ${escapeHtml(country.continent)}</span>
-            ${getStatusPillHtml(country.flag)}
           </div>
           <div class="detail-flag-info">
             <strong>${escapeHtml(country.flag.name)}:</strong> ${escapeHtml(country.flag.description)}
@@ -800,9 +805,9 @@
       </div>
 
       <div class="detail-symbols-grid">
-        ${buildSymbolCardHtml("🐾 Animal", "🐾", country.animal, country.id, "animal", country.name)}
-        ${buildSymbolCardHtml("🦜 Bird", "🪶", country.bird, country.id, "bird", country.name)}
-        ${buildSymbolCardHtml("🌸 Flower", "🌿", country.flower, country.id, "flower", country.name)}
+        ${buildSymbolCardHtml("🐾 Animal", "🐾", country.animal, country.id, "animal")}
+        ${buildSymbolCardHtml("🦜 Bird", "🪶", country.bird, country.id, "bird")}
+        ${buildSymbolCardHtml("🌸 Flower", "🌿", country.flower, country.id, "flower")}
       </div>
 
       <div class="facts-card">

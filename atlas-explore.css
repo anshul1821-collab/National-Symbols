@@ -290,81 +290,270 @@ body.is-atlas-space .continent-pill {
 }
 
 /* ===================================================
-   COUNTRY DETAIL PANEL BESIDE THE HIGHLIGHTED 3D GLOBE
-   Desktop: Right-side sleek frosted glass card while Earth glows on the left!
+   COUNTRY DETAIL PAGE — COHESIVE TWO-COLUMN PASSPORT
+   Balanced 45% Left (Interactive 3D Globe + Controls + Exploro)
+          / 55% Right (Nav Bar + Country Hero + 3 Symbol Cards + Fun Facts)
+   Zero nested inner scrollbars — smooth natural page flow!
    =================================================== */
-body.is-atlas-detail .screen-detail {
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+body.is-atlas-detail {
+  --atlas-shell-max: 1560px;
+  --atlas-gutter: clamp(18px, 2.8vw, 44px);
 }
 
-body.is-atlas-detail .detail-nav-bar,
-body.is-atlas-detail .country-detail-shell {
-  width: min(565px, 100%);
+body.is-atlas-detail .app-header {
+  padding: 12px var(--atlas-gutter) 6px;
+}
+
+body.is-atlas-detail .header-inner {
+  max-width: var(--atlas-shell-max);
+  width: 100%;
+}
+
+body.is-atlas-detail .app-main {
+  max-width: none;
+  padding: 10px var(--atlas-gutter) 22px;
+}
+
+body.is-atlas-detail .screen-detail {
+  pointer-events: none;
+  width: 100%;
+  max-width: var(--atlas-shell-max);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  gap: clamp(20px, 2.4vw, 36px);
+  align-items: start;
+  animation: atlasDetailFade 0.24s ease both;
+}
+
+@keyframes atlasDetailFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* LEFT COLUMN (~45%): Sticky dedicated 3D Globe Stage + Controls + Mascot Row */
+.atlas-detail-left {
+  display: none;
+}
+
+body.is-atlas-detail .atlas-detail-left {
+  position: sticky;
+  top: 84px;
+  height: calc(100vh - 104px);
+  max-height: 940px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.atlas-detail-globe-slot {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 300px;
+  pointer-events: none;
+}
+
+.atlas-detail-stage-controls {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.atlas-detail-globe-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 15px;
+  border-radius: 999px;
+  background: rgba(16, 38, 86, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(132, 224, 255, 0.72);
+  box-shadow: 0 8px 22px rgba(6, 16, 48, 0.36);
+  pointer-events: auto;
+}
+
+.atlas-detail-hint {
+  font-family: var(--font-display, "Fredoka", sans-serif);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #e6f6ff;
+  margin-right: 4px;
+  white-space: nowrap;
+}
+
+/* Reserved bottom strip for Exploro so globe, controls, and mascot NEVER overlap! */
+.atlas-detail-mascot-slot {
+  width: min(460px, 100%);
+  height: 142px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+/* RIGHT COLUMN (~55%): Full-width Nav, Country Card, Equal 3-Col Symbols, Compact Fun Facts */
+body.is-atlas-detail .atlas-detail-right {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   pointer-events: auto;
 }
 
 body.is-atlas-detail .detail-nav-bar {
-  padding: 8px 12px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(244, 251, 255, 0.86);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1.5px solid rgba(146, 230, 255, 0.85);
-  box-shadow: 0 10px 26px rgba(6, 18, 52, 0.28);
-}
-
-body.is-atlas-detail .country-detail-shell {
-  gap: 14px;
-  max-height: calc(100vh - 155px);
-  overflow-y: auto;
-  padding: 4px 4px 36px;
-  scrollbar-width: thin;
-}
-
-body.is-atlas-detail .detail-hero-card {
-  grid-template-columns: 170px 1fr;
-  gap: 18px;
-  padding: 18px;
-  border-radius: 26px;
-  background: rgba(255, 255, 255, 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(145deg, rgba(244, 251, 255, 0.9) 0%, rgba(220, 240, 255, 0.82) 100%);
   backdrop-filter: blur(16px);
-  box-shadow: 0 14px 34px rgba(6, 18, 52, 0.34);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(146, 230, 255, 0.88);
+  box-shadow: 0 10px 24px rgba(6, 18, 52, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.9);
+}
+
+body.is-atlas-detail .detail-counter {
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1.5px solid rgba(101, 199, 242, 0.48);
+  font-family: var(--font-display, "Fredoka", sans-serif);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #16446b;
+}
+
+/* Zero nested scrollbars — natural smooth page flow */
+body.is-atlas-detail .country-detail-shell {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+}
+
+/* Country Hero Information Card — clean balanced horizontal composition */
+body.is-atlas-detail .detail-hero-card {
+  display: grid;
+  grid-template-columns: clamp(165px, 15vw, 224px) minmax(0, 1fr);
+  gap: clamp(16px, 1.9vw, 26px);
+  align-items: center;
+  padding: clamp(16px, 1.7vw, 22px);
+  border-radius: 26px;
+  border: 2px solid rgba(146, 230, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 14px 32px rgba(6, 18, 52, 0.32), inset 0 1.5px 0 rgba(255, 255, 255, 0.9);
+}
+
+body.is-atlas-detail .detail-flag-box {
+  width: 100%;
+  border-radius: 16px;
+  border: 4px solid #ffffff;
+  box-shadow: 0 10px 22px rgba(16, 36, 74, 0.2);
+}
+
+body.is-atlas-detail .detail-hero-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+body.is-atlas-detail .detail-hero-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+body.is-atlas-detail .detail-hero-head .status-pill {
+  flex-shrink: 0;
+  margin-bottom: 0;
+  margin-top: 4px;
 }
 
 body.is-atlas-detail .detail-country-name {
-  font-size: 1.85rem;
+  font-size: clamp(1.75rem, 2.2vw, 2.25rem);
+  margin: 0 0 2px;
+  line-height: 1.08;
 }
 
 body.is-atlas-detail .detail-tagline {
-  font-size: 0.94rem;
-  margin-bottom: 10px;
+  font-size: clamp(0.9rem, 1vw, 1rem);
+  margin: 0;
+  color: #4f6278;
+}
+
+body.is-atlas-detail .detail-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+body.is-atlas-detail .meta-chip {
+  padding: 5px 12px;
+  font-size: 0.85rem;
+  border-width: 1.5px;
+  box-shadow: 0 2px 6px rgba(16, 36, 74, 0.06);
 }
 
 body.is-atlas-detail .detail-flag-info {
-  font-size: 0.86rem;
-  padding: 9px 12px;
+  font-size: 0.88rem;
+  line-height: 1.44;
+  padding: 9px 13px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1.5px solid rgba(52, 64, 84, 0.08);
 }
 
+/* Symbol Cards Grid — equal width, equal height, larger 4:3 photography, aligned footers */
 body.is-atlas-detail .detail-symbols-grid {
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 1.2vw, 16px);
+  align-items: stretch;
 }
 
 body.is-atlas-detail .symbol-card {
-  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  height: 100%;
+  padding: clamp(12px, 1.2vw, 16px) clamp(11px, 1.1vw, 15px);
   border-radius: 22px;
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid rgba(226, 236, 248, 0.95);
+  box-shadow: 0 12px 26px rgba(6, 18, 52, 0.24), inset 0 1.5px 0 #ffffff;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
-body.is-atlas-detail .symbol-art-circle {
-  width: 96px;
-  height: 96px;
-  border-radius: 20px;
+body.is-atlas-detail .symbol-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 32px rgba(6, 18, 52, 0.3), inset 0 1.5px 0 #ffffff;
+}
+
+body.is-atlas-detail .symbol-card-type {
+  font-size: 0.78rem;
+  letter-spacing: 0.07em;
   margin-bottom: 8px;
-  padding: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f1f6fb;
+  color: #3a5572;
+  white-space: nowrap;
 }
 
 body.is-atlas-detail .symbol-art-circle.is-photo {
@@ -372,97 +561,217 @@ body.is-atlas-detail .symbol-art-circle.is-photo {
   max-width: none;
   height: auto;
   aspect-ratio: 4 / 3;
-  border-radius: 14px;
+  border-radius: 15px;
   padding: 0;
-}
-
-body.is-atlas-detail .symbol-sci-name {
-  font-size: 0.69rem;
-  margin: -3px 0 5px;
-}
-
-body.is-atlas-detail .symbol-short-fact {
-  font-size: 0.7rem;
-  padding: 6px 8px;
-  margin-top: 6px;
-}
-
-body.is-atlas-detail .symbol-photo-credit {
-  font-size: 0.58rem;
-  margin-top: 4px;
-}
-
-body.is-atlas-detail .symbol-art-empty {
-  font-size: 2.2rem;
+  margin-bottom: 10px;
+  border: 2px solid #e1ebf5;
+  box-shadow: 0 8px 18px rgba(16, 36, 74, 0.16);
 }
 
 body.is-atlas-detail .symbol-name {
-  font-size: 1.02rem;
-  margin-bottom: 6px;
+  font-size: clamp(1.02rem, 1.12vw, 1.16rem);
+  line-height: 1.18;
+  margin: 0 0 2px;
+}
+
+body.is-atlas-detail .symbol-sci-name {
+  font-size: 0.74rem;
+  margin: 0 0 7px;
+  line-height: 1.2;
+}
+
+body.is-atlas-detail .symbol-card .status-pill {
+  font-size: 0.72rem;
+  padding: 3px 10px;
+  margin-bottom: 8px;
 }
 
 body.is-atlas-detail .symbol-desc {
-  font-size: 0.78rem;
-  line-height: 1.38;
+  font-size: 0.81rem;
+  line-height: 1.4;
+  margin: 0;
+  color: #4f5f73;
 }
 
+body.is-atlas-detail .symbol-card-footer {
+  margin-top: auto;
+  width: 100%;
+  padding-top: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+body.is-atlas-detail .symbol-short-fact {
+  margin: 0;
+  width: 100%;
+  font-size: 0.73rem;
+  line-height: 1.32;
+  padding: 7px 9px;
+  border-radius: 11px;
+}
+
+body.is-atlas-detail .symbol-photo-credit {
+  margin-top: 0;
+  font-size: 0.61rem;
+}
+
+/* Fun Facts Card — compact 3-column shelf on desktop echoing the 3 symbol cards */
 body.is-atlas-detail .facts-card {
-  padding: 16px 18px;
-  border-radius: 24px;
+  padding: 13px 16px;
+  border-radius: 22px;
+  border-width: 2.5px;
+  box-shadow: 0 10px 24px rgba(6, 18, 52, 0.24), 0 4px 0 rgba(223, 162, 38, 0.35);
+}
+
+body.is-atlas-detail .facts-title {
+  font-size: 1.06rem;
+  margin: 0 0 9px;
+}
+
+body.is-atlas-detail .facts-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 
 body.is-atlas-detail .facts-list li {
-  font-size: 0.88rem;
-  padding: 8px 12px;
-}
-
-/* Atlas floating globe zoom/reset button row when detail panel is open */
-.atlas-detail-globe-bar {
-  display: none;
-}
-
-body.is-atlas-detail .atlas-detail-globe-bar {
-  position: fixed;
-  left: 20px;
-  bottom: 20px;
-  z-index: 40;
-  display: inline-flex;
-  align-items: center;
+  font-size: 0.81rem;
+  line-height: 1.36;
+  padding: 9px 11px;
+  border-radius: 13px;
   gap: 7px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(18, 40, 92, 0.68);
-  backdrop-filter: blur(12px);
-  border: 1.5px solid rgba(132, 224, 255, 0.65);
-  box-shadow: 0 8px 20px rgba(6, 16, 48, 0.36);
+  height: 100%;
 }
 
-/* Move Exploro cleanly to the left under the highlighted 3D Earth during Country Detail!
-   That leaves the ENTIRE Country Info Panel (Flag, Animal, Bird, Flower, Facts) 100% uncovered! */
+/* Laptop height tuning (e.g. 1366×768) so Hero + All 3 Full Symbol Cards fit super comfortably */
+@media (min-width: 961px) and (max-height: 820px) {
+  body.is-atlas-detail .app-header {
+    padding-top: 8px;
+    padding-bottom: 4px;
+  }
+
+  body.is-atlas-detail .atlas-detail-left {
+    top: 72px;
+    height: calc(100vh - 86px);
+  }
+
+  body.is-atlas-detail .atlas-detail-mascot-slot {
+    height: 126px;
+  }
+
+  body.is-atlas-detail .atlas-detail-right,
+  body.is-atlas-detail .country-detail-shell {
+    gap: 11px;
+  }
+
+  body.is-atlas-detail .detail-hero-card {
+    padding: 13px 16px;
+  }
+
+  body.is-atlas-detail .detail-flag-info {
+    font-size: 0.82rem;
+    padding: 7px 11px;
+  }
+
+  body.is-atlas-detail .symbol-card {
+    padding: 11px 11px;
+  }
+
+  body.is-atlas-detail .symbol-art-circle.is-photo {
+    margin-bottom: 7px;
+  }
+
+  body.is-atlas-detail .symbol-desc {
+    font-size: 0.77rem;
+    line-height: 1.34;
+  }
+
+  body.is-atlas-detail .symbol-short-fact {
+    font-size: 0.69rem;
+    padding: 6px 8px;
+  }
+}
+
+/* Exploro horizontally docked cleanly inside the dedicated left column row (NO globe overlap!) */
 @media (min-width: 961px) {
   body.is-atlas-detail .we-companion {
-    left: 20px;
+    left: var(--we-dock-left, 32px);
     right: auto;
-    bottom: 66px;
-    align-items: flex-start;
+    bottom: var(--we-dock-bottom, 16px);
+    width: var(--we-dock-width, 400px);
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 4px 6px;
+  }
+
+  body.is-atlas-detail .we-figure-wrap {
+    order: -1;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 2px;
+  }
+
+  body.is-atlas-detail .we-stage {
+    width: 92px;
+    height: 94px;
+  }
+
+  body.is-atlas-detail .we-ground-shadow {
+    width: 62px;
+    height: 11px;
+    bottom: 2px;
+  }
+
+  body.is-atlas-detail .we-controls {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  body.is-atlas-detail .we-bubble {
+    flex: 1 1 auto;
+    max-width: 280px;
+    min-width: 0;
+    padding: 10px 14px;
+    border-radius: 18px;
+    transform-origin: center left;
   }
 
   body.is-atlas-detail .we-bubble::after {
     right: auto;
-    left: 48px;
+    left: -9px;
+    bottom: auto;
+    top: 50%;
+    margin-top: -7px;
+    border-right: none;
+    border-bottom: 2.5px solid #7cd4ff;
+    border-left: 2.5px solid #7cd4ff;
   }
 
   body.is-atlas-detail .we-talk-popover {
-    left: 152px;
+    left: var(--we-dock-left, 32px);
     right: auto;
-    bottom: 66px;
+    bottom: calc(var(--we-dock-bottom, 16px) + 196px);
+    width: min(320px, var(--we-dock-width, 320px));
   }
 }
 
-@media (min-width: 961px) and (max-width: 1240px) {
+@media (min-width: 961px) and (max-height: 820px) {
+  body.is-atlas-detail .we-stage {
+    width: 82px;
+    height: 84px;
+  }
+
+  body.is-atlas-detail .we-bubble-text {
+    font-size: 0.8rem;
+  }
+
   body.is-atlas-detail .we-talk-popover {
-    left: 20px;
-    bottom: 248px;
+    bottom: calc(var(--we-dock-bottom, 16px) + 178px);
   }
 }
 
@@ -478,25 +787,86 @@ body.is-atlas-space .we-bubble {
 }
 
 /* Responsive Tablet & Mobile */
+@media (max-width: 1180px) and (min-width: 961px) {
+  body.is-atlas-detail .detail-hero-card {
+    grid-template-columns: 145px minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  body.is-atlas-detail .facts-list {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+}
+
 @media (max-width: 960px) {
   body.is-atlas-space .countries-grid {
     grid-template-columns: repeat(3, 1fr);
   }
 
   body.is-atlas-detail .screen-detail {
-    align-items: center;
-    padding-top: 230px; /* Keep glowing rotated globe clearly visible above the card! */
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding-top: 0;
   }
 
-  body.is-atlas-detail .detail-nav-bar,
-  body.is-atlas-detail .country-detail-shell {
-    width: 100%;
+  body.is-atlas-detail .atlas-detail-left {
+    position: static;
+    height: auto;
     max-height: none;
-    overflow-y: visible;
+    gap: 8px;
+  }
+
+  body.is-atlas-detail .atlas-detail-globe-slot {
+    flex: none;
+    min-height: 270px;
+    height: 270px;
+  }
+
+  body.is-atlas-detail .atlas-detail-mascot-slot {
+    display: none;
   }
 
   body.is-atlas-detail .atlas-detail-globe-bar {
-    display: none;
+    position: static;
+    padding: 5px 10px 5px 12px;
+  }
+
+  body.is-atlas-detail .facts-list {
+    grid-template-columns: 1fr;
+  }
+
+  body.is-atlas-detail .detail-symbols-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 680px) {
+  body.is-atlas-detail .detail-symbols-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body.is-atlas-detail .detail-hero-card {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  body.is-atlas-detail .detail-hero-head {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  body.is-atlas-detail .detail-meta-chips {
+    justify-content: center;
+  }
+
+  body.is-atlas-detail .detail-flag-box {
+    max-width: 240px;
+    margin: 0 auto;
   }
 }
 
@@ -520,15 +890,29 @@ body.is-atlas-space .we-bubble {
     gap: 10px;
   }
 
-  body.is-atlas-detail .screen-detail {
-    padding-top: 210px;
+  body.is-atlas-detail .atlas-detail-globe-slot {
+    min-height: 235px;
+    height: 235px;
   }
 
-  body.is-atlas-detail .detail-hero-card {
-    grid-template-columns: 1fr;
+  body.is-atlas-detail .atlas-detail-hint {
+    display: none;
   }
 
-  body.is-atlas-detail .detail-symbols-grid {
-    grid-template-columns: 1fr;
+  body.is-atlas-detail .detail-nav-bar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  body.is-atlas-detail .detail-nav-bar .btn-sm {
+    padding: 7px 11px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  body.is-atlas-detail .detail-counter {
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    white-space: nowrap;
   }
 }
