@@ -317,6 +317,7 @@ function init3D() {
         modelLoaded = true;
         fallbackEl.hidden = true;
         canvasEl.hidden = false;
+        resizeRenderer();
 
         renderer.render(scene, camera);
         hasRenderedOnce = true;
@@ -637,7 +638,7 @@ export function emit(eventName, detail = {}) {
 
   switch (eventName) {
     case EVENTS.APP_WELCOME:
-      say("Hi! I'm Exploro! Tap Let's Explore to blast off around Earth!", {
+      say("Hi! I'm Exploro! Ready to explore our amazing world?", {
         state: STATES.GREETING,
         stateMs: 2800,
         bubbleMs: 0

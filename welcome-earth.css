@@ -99,357 +99,273 @@ body.is-welcome-space .floating-elements {
 }
 
 /* ===================================================
-   EXPLORER PORTAL — Frosted-Glass Floating Welcome Card
+   EXPLORO – THE WORLD ADVENTURE
+   Cinematic Two-Zone 3D Space Welcome Screen
+   LEFT ZONE : Game Introduction (floating bare in space — NO box/card!)
+   RIGHT ZONE: Large 3D Hero Earth, orbital rings, spacecraft & flags
    =================================================== */
-body.is-welcome-space .welcome-card {
+body.is-welcome-space .app-main {
+  max-width: 100%;
+  padding: 0;
+}
+
+body.is-welcome-space .screen-welcome {
   position: relative;
-  max-width: 516px;
-  padding: 26px 28px 24px;
-  overflow: hidden;
-  border-radius: 36px;
-
-  /* Milky luminous white-blue frosted glass: Earth gently shines through while text stays ultra-crisp! */
-  background:
-    radial-gradient(ellipse 90% 45% at 50% 0%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 68%),
-    linear-gradient(
-      152deg,
-      rgba(244, 251, 255, 0.72) 0%,
-      rgba(208, 236, 255, 0.56) 52%,
-      rgba(222, 218, 255, 0.62) 100%
-    );
-  backdrop-filter: blur(18px) saturate(148%);
-  -webkit-backdrop-filter: blur(18px) saturate(148%);
-
-  /* Thin cyan-blue illuminated border + layered 3D ambient/glow/inner depth */
-  border: 2px solid rgba(142, 230, 255, 0.88);
-  box-shadow:
-    /* Ambient space depth */
-    0 28px 64px rgba(6, 16, 48, 0.5),
-    /* Soft illuminated cyan halo */
-    0 0 0 4px rgba(101, 205, 255, 0.16),
-    0 0 38px rgba(101, 214, 255, 0.36),
-    /* Subtle physical edge lip */
-    0 8px 0 rgba(58, 162, 218, 0.34),
-    /* Inner glass highlights & soft depth */
-    inset 0 2px 1px rgba(255, 255, 255, 0.82),
-    inset 0 -14px 28px rgba(84, 178, 240, 0.18),
-    inset 0 0 24px rgba(255, 255, 255, 0.28);
-
-  animation:
-    welcomeCardFloatIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) both,
-    portalIdleFloat 7s ease-in-out 0.85s infinite,
-    portalBorderGlow 6.5s ease-in-out 0.85s infinite;
-}
-
-@keyframes welcomeCardFloatIn {
-  from {
-    opacity: 0;
-    transform: translateY(26px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes portalIdleFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
-}
-
-@keyframes portalBorderGlow {
-  0%, 100% {
-    box-shadow:
-      0 28px 64px rgba(6, 16, 48, 0.5),
-      0 0 0 4px rgba(101, 205, 255, 0.15),
-      0 0 34px rgba(101, 214, 255, 0.3),
-      0 8px 0 rgba(58, 162, 218, 0.34),
-      inset 0 2px 1px rgba(255, 255, 255, 0.82),
-      inset 0 -14px 28px rgba(84, 178, 240, 0.18),
-      inset 0 0 24px rgba(255, 255, 255, 0.28);
-  }
-  50% {
-    box-shadow:
-      0 32px 68px rgba(6, 16, 48, 0.52),
-      0 0 0 5px rgba(126, 224, 255, 0.22),
-      0 0 46px rgba(112, 222, 255, 0.44),
-      0 8px 0 rgba(58, 162, 218, 0.4),
-      inset 0 2px 1px rgba(255, 255, 255, 0.9),
-      inset 0 -14px 30px rgba(84, 178, 240, 0.22),
-      inset 0 0 28px rgba(255, 255, 255, 0.34);
-  }
-}
-
-/* Decorative glass sheen, inner secondary rim & glowing corner indicators */
-.portal-decor {
-  display: none;
-}
-
-body.is-welcome-space .portal-decor {
-  display: block;
-  position: absolute;
-  inset: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0 clamp(24px, 5vw, 72px);
   pointer-events: none;
-  z-index: 0;
-  border-radius: inherit;
-  overflow: hidden;
 }
 
-/* Ensure card content sits crisp above portal-decor */
-body.is-welcome-space .welcome-card > :not(.portal-decor) {
+.welcome-two-zone {
+  width: 100%;
+  max-width: 1380px;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(320px, 43%) 1fr;
+  align-items: center;
+  gap: clamp(16px, 3vw, 48px);
+}
+
+.welcome-left-zone {
   position: relative;
-  z-index: 2;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 28px;
+  padding: 40px 0;
+  pointer-events: auto;
+  animation: leftHeroEnter 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.portal-inner-frame {
-  position: absolute;
-  inset: 8px;
-  border-radius: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.58);
-  box-shadow: inset 0 0 0 1px rgba(120, 214, 255, 0.2);
+.welcome-right-spacer {
+  min-height: 1px;
+  pointer-events: none;
 }
 
-/* Occasional subtle diagonal glass light reflection */
-.portal-sheen {
-  position: absolute;
-  top: -30%;
-  left: -75%;
-  width: 48%;
-  height: 160%;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.24) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  transform: skewX(-22deg);
-  animation: portalSheenSweep 11s ease-in-out infinite;
+.welcome-title-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
-@keyframes portalSheenSweep {
-  0%, 72% { left: -75%; opacity: 0; }
-  76% { opacity: 1; }
-  94% { left: 135%; opacity: 0.9; }
-  100% { left: 135%; opacity: 0; }
+.welcome-action-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
 }
 
-/* Minimal glowing corner navigation ticks */
-.portal-corner {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  border-color: rgba(114, 224, 255, 0.95);
-  border-style: solid;
-  border-width: 0;
-  filter: drop-shadow(0 0 6px rgba(101, 214, 255, 0.75));
+@keyframes leftHeroEnter {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
-.portal-tl { top: 15px; left: 15px; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 10px; }
-.portal-tr { top: 15px; right: 15px; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 10px; }
-.portal-bl { bottom: 15px; left: 15px; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 10px; }
-.portal-br { bottom: 15px; right: 15px; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 10px; }
+@keyframes btnIdleFloatA {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
 
-/* Navigation beacon eyebrow pill */
+@keyframes btnIdleFloatB {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes rocketHop {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(2px, -3px) rotate(-8deg); }
+}
+
+/* Golden floating Junior Explorer pill above title */
 body.is-welcome-space .welcome-eyebrow {
-  background: linear-gradient(180deg, rgba(255, 250, 224, 0.95) 0%, rgba(255, 232, 162, 0.88) 100%);
-  border: 1.5px solid rgba(255, 209, 102, 0.95);
-  box-shadow: 0 2px 10px rgba(255, 209, 102, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  color: #6b4300;
-  font-size: 0.8rem;
-  letter-spacing: 0.02em;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff3be 0%, #ffd369 100%);
+  border: 1.5px solid rgba(255, 246, 206, 0.96);
+  box-shadow:
+    0 4px 0 #b87b0c,
+    0 10px 22px rgba(6, 16, 48, 0.44),
+    0 0 18px rgba(255, 210, 102, 0.34),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9);
+  color: #543400;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
 }
 
-/* Title, subtitle & hairline orbital divider */
+/* Bold cinematic two-line title — zero background box */
 body.is-welcome-space .welcome-title {
-  font-size: clamp(1.7rem, 3.9vw, 2.42rem);
-  color: #0e284c;
-  text-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9),
-    0 4px 16px rgba(101, 199, 242, 0.25);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-family: var(--font-display, "Fredoka", sans-serif);
+  font-size: clamp(2.35rem, 4.35vw, 3.65rem);
+  font-weight: 700;
+  line-height: 1.02;
   letter-spacing: 0.01em;
+  color: #ffffff;
+  text-shadow:
+    0 5px 0 rgba(16, 39, 88, 0.82),
+    0 12px 30px rgba(4, 12, 38, 0.72),
+    0 0 28px rgba(101, 208, 255, 0.32);
+}
+
+.title-line {
+  display: block;
+}
+
+body.is-welcome-space .welcome-title .title-keep {
+  white-space: nowrap;
 }
 
 body.is-welcome-space .welcome-subtitle {
-  margin: 8px auto 12px;
-  font-size: clamp(0.95rem, 2.2vw, 1.07rem);
-  color: #195177;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+  margin: 18px 0 0;
+  max-width: 470px;
+  font-family: var(--font-body, "Nunito", sans-serif);
+  font-size: clamp(1.04rem, 1.85vw, 1.28rem);
+  font-weight: 800;
+  line-height: 1.38;
+  color: #dff3ff;
+  text-shadow: 0 3px 14px rgba(5, 14, 42, 0.82);
 }
 
-/* Glass dome & delicate glowing orbital ring around existing globe illustration */
-body.is-welcome-space .hero-globe-wrap {
-  width: min(168px, 42vw);
-  height: min(168px, 42vw);
-  margin: 4px auto 16px;
-}
-
-body.is-welcome-space .hero-ring-outer {
-  inset: -4px;
-  border: 1.8px solid rgba(114, 224, 255, 0.78);
-  box-shadow:
-    0 0 14px rgba(101, 214, 255, 0.45),
-    inset 0 0 12px rgba(101, 214, 255, 0.22);
-  animation: slowRotate 20s linear infinite;
-}
-
-.portal-orbit-dot {
-  display: none;
-}
-
-body.is-welcome-space .portal-orbit-dot {
-  display: block;
-  position: absolute;
-  top: -5px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff8d6 0%, #ffd166 60%, #f0a500 100%);
-  box-shadow: 0 0 10px #ffd166, 0 0 18px rgba(101, 214, 255, 0.8);
-}
-
-body.is-welcome-space .hero-ring-inner {
-  inset: 6px;
-  background:
-    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.82) 0%, rgba(224, 245, 255, 0.45) 56%, rgba(116, 206, 250, 0.28) 100%);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1.5px solid rgba(255, 255, 255, 0.78);
-  box-shadow:
-    inset 0 2px 10px rgba(255, 255, 255, 0.8),
-    inset 0 -8px 16px rgba(44, 158, 209, 0.2),
-    0 10px 24px rgba(12, 32, 78, 0.18);
-}
-
-body.is-welcome-space .hero-globe-img {
-  width: 86%;
-  height: 86%;
-  border: 3px solid rgba(255, 255, 255, 0.92);
-  box-shadow:
-    0 8px 20px rgba(18, 66, 122, 0.25),
-    0 0 18px rgba(101, 214, 255, 0.32);
-}
-
-/* Physical futuristic tactile buttons (exact sizes & actions preserved!) */
+/* Tactile 3D adventure buttons beneath the title */
 body.is-welcome-space .welcome-actions {
-  gap: 12px;
-  margin-bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  margin: 0;
 }
 
-body.is-welcome-space .btn-xl {
-  padding: 15px 28px;
-  font-size: 1.1rem;
+.btn-rocket-icon {
+  display: inline-block;
+  animation: rocketHop 2.2s ease-in-out infinite;
+}
+
+body.is-welcome-space #btn-start-explore {
+  padding: 17px 32px;
+  font-size: 1.15rem;
   color: #ffffff;
-  text-shadow: 0 1px 2px rgba(10, 56, 94, 0.45);
-  background: linear-gradient(180deg, #6fd6ff 0%, #34b2ec 52%, #198fd0 100%);
-  border: 1.5px solid rgba(198, 244, 255, 0.92);
+  text-shadow: 0 2px 3px rgba(8, 52, 92, 0.45);
+  background: linear-gradient(180deg, #74deff 0%, #2eb4ee 54%, #1082c7 100%);
+  border: 2px solid rgba(208, 248, 255, 0.94);
   box-shadow:
-    0 6px 0 #136b9e,
-    0 12px 24px rgba(20, 120, 185, 0.42),
-    0 0 18px rgba(101, 214, 255, 0.35),
-    inset 0 2px 1px rgba(255, 255, 255, 0.72);
+    0 7px 0 #0c588a,
+    0 16px 32px rgba(6, 20, 62, 0.52),
+    0 0 24px rgba(92, 212, 255, 0.42),
+    inset 0 2px 1px rgba(255, 255, 255, 0.8);
+  animation: btnIdleFloatA 4.8s ease-in-out 0.9s infinite;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, filter 0.16s ease;
 }
 
-body.is-welcome-space .btn-xl:hover {
-  transform: translateY(-3px);
+body.is-welcome-space #btn-start-explore:hover {
+  animation-play-state: paused;
+  transform: translateY(-4px) scale(1.04);
   filter: brightness(1.06);
   box-shadow:
-    0 8px 0 #136b9e,
-    0 16px 30px rgba(20, 120, 185, 0.48),
-    0 0 26px rgba(116, 224, 255, 0.52),
-    inset 0 2px 1px rgba(255, 255, 255, 0.85);
-}
-
-body.is-welcome-space .btn-xl:active {
-  transform: translateY(3px);
-  box-shadow:
-    0 2px 0 #136b9e,
-    0 6px 14px rgba(20, 120, 185, 0.35),
-    inset 0 2px 3px rgba(10, 56, 94, 0.18);
-}
-
-body.is-welcome-space .btn-lg {
-  padding: 13px 22px;
-  font-size: 1rem;
-  color: #4a2d00;
-  background: linear-gradient(180deg, #ffe796 0%, #ffd166 56%, #f0ad26 100%);
-  border: 1.5px solid rgba(255, 245, 198, 0.95);
-  box-shadow:
-    0 6px 0 #bd7d0c,
-    0 12px 22px rgba(214, 148, 22, 0.34),
-    0 0 16px rgba(255, 215, 110, 0.32),
-    inset 0 2px 1px rgba(255, 255, 255, 0.85);
-}
-
-body.is-welcome-space .btn-lg:hover {
-  transform: translateY(-3px);
-  filter: brightness(1.05);
-  box-shadow:
-    0 8px 0 #bd7d0c,
-    0 16px 26px rgba(214, 148, 22, 0.4),
-    0 0 22px rgba(255, 220, 120, 0.48),
+    0 9px 0 #0c588a,
+    0 20px 38px rgba(6, 20, 62, 0.56),
+    0 0 34px rgba(108, 224, 255, 0.6),
     inset 0 2px 1px rgba(255, 255, 255, 0.92);
 }
 
-body.is-welcome-space .btn-lg:active {
-  transform: translateY(3px);
+body.is-welcome-space #btn-start-explore:active {
+  transform: translateY(4px) scale(0.985);
+  box-shadow: 0 2px 0 #0c588a, 0 8px 16px rgba(6, 20, 62, 0.42);
+}
+
+body.is-welcome-space #btn-how-to-play {
+  padding: 16px 26px;
+  font-size: 1.04rem;
+  color: #4a2d00;
+  background: linear-gradient(180deg, #ffeb9f 0%, #ffd166 56%, #efa922 100%);
+  border: 2px solid rgba(255, 248, 214, 0.96);
   box-shadow:
-    0 2px 0 #bd7d0c,
-    0 6px 12px rgba(214, 148, 22, 0.3);
+    0 7px 0 #b57407,
+    0 16px 30px rgba(6, 20, 62, 0.46),
+    0 0 20px rgba(255, 214, 102, 0.34),
+    inset 0 2px 1px rgba(255, 255, 255, 0.88);
+  animation: btnIdleFloatB 5.2s ease-in-out 1.4s infinite;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, filter 0.16s ease;
 }
 
-/* Delicate orbital divider above tagline */
-.portal-divider {
-  display: none;
+body.is-welcome-space #btn-how-to-play:hover {
+  animation-play-state: paused;
+  transform: translateY(-4px) scale(1.04);
+  filter: brightness(1.05);
+  box-shadow:
+    0 9px 0 #b57407,
+    0 20px 36px rgba(6, 20, 62, 0.52),
+    0 0 28px rgba(255, 224, 128, 0.52),
+    inset 0 2px 1px rgba(255, 255, 255, 0.94);
 }
 
-body.is-welcome-space .portal-divider {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 72%;
-  margin: 2px auto 10px;
+body.is-welcome-space #btn-how-to-play:active {
+  transform: translateY(4px) scale(0.985);
+  box-shadow: 0 2px 0 #b57407, 0 8px 16px rgba(6, 20, 62, 0.38);
 }
 
-.portal-divider-line {
-  flex: 1;
-  height: 1.5px;
-  border-radius: 99px;
-  background: linear-gradient(90deg, rgba(101, 205, 255, 0) 0%, rgba(70, 178, 232, 0.72) 50%, rgba(101, 205, 255, 0) 100%);
-}
-
-.portal-divider-gem {
-  font-size: 0.78rem;
-  color: #e6a014;
-  text-shadow: 0 0 8px rgba(255, 209, 102, 0.85);
-}
-
+/* Clean floating tagline below buttons */
 body.is-welcome-space .welcome-motto {
-  color: #0e284c;
-  font-size: 0.94rem;
-  font-weight: 700;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 10px rgba(255, 255, 255, 0.55);
+  margin: 0;
+  font-family: var(--font-display, "Fredoka", sans-serif);
+  font-size: clamp(0.94rem, 1.45vw, 1.08rem);
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: rgba(235, 246, 255, 0.92);
+  text-shadow: 0 2px 12px rgba(5, 15, 44, 0.85);
 }
 
-/* Make welcome audio buttons gleam softly against the space sky */
+/* Compact circular 3D audio controls in top-right corner */
+body.is-welcome-space .welcome-audio-bar {
+  top: 18px;
+  right: 20px;
+  gap: 10px;
+  z-index: 30;
+  pointer-events: auto;
+}
+
 body.is-welcome-space .welcome-audio-bar .btn-audio {
-  background: rgba(255, 255, 255, 0.94);
-  border-color: rgba(101, 199, 242, 0.75);
-  box-shadow: 0 4px 16px rgba(10, 20, 62, 0.32);
+  width: 44px;
+  height: 44px;
+  background: linear-gradient(180deg, #ffffff 0%, #dceeff 100%);
+  border: 2px solid rgba(154, 232, 255, 0.9);
+  border-bottom: 4px solid #3c98d1;
+  box-shadow:
+    0 8px 18px rgba(6, 18, 52, 0.42),
+    0 0 12px rgba(101, 214, 255, 0.25);
 }
 
-/* Make Exploro look right at home in the cosmic welcome environment! */
+body.is-welcome-space .welcome-audio-bar .btn-audio[aria-pressed="true"] {
+  background: linear-gradient(180deg, #f0fff8 0%, #b8f0d8 100%);
+  border-color: rgba(112, 228, 182, 0.95);
+  border-bottom-color: #368d6c;
+}
+
+/* Exploro floats gently in bottom-right corner clear of Earth & buttons */
+body.is-welcome-space .we-companion {
+  right: 20px;
+  bottom: 12px;
+}
+
 body.is-welcome-space .we-ground-shadow {
-  background: radial-gradient(ellipse, rgba(101, 215, 255, 0.65) 0%, rgba(165, 130, 255, 0.25) 55%, transparent 100%);
+  background: radial-gradient(ellipse, rgba(101, 215, 255, 0.68) 0%, rgba(165, 130, 255, 0.25) 55%, transparent 100%);
   box-shadow: 0 0 18px rgba(101, 199, 242, 0.55);
 }
 
 body.is-welcome-space .we-bubble {
   border-color: #7cd4ff;
-  box-shadow: 0 10px 26px rgba(10, 20, 62, 0.38), 0 0 18px rgba(101, 199, 242, 0.28);
+  box-shadow: 0 10px 26px rgba(10, 20, 62, 0.38), 0 0 16px rgba(101, 199, 242, 0.28);
 }
 
 body.is-welcome-space .we-nameplate {
@@ -458,53 +374,155 @@ body.is-welcome-space .we-nameplate {
   box-shadow: 0 4px 14px rgba(10, 20, 62, 0.35);
 }
 
-/* Responsive adjustments */
+/* Laptop width/height adjustments */
+@media (max-width: 1180px) and (min-width: 961px) {
+  .welcome-two-zone {
+    grid-template-columns: minmax(320px, 44%) 1fr;
+  }
+
+  body.is-welcome-space .welcome-title {
+    font-size: clamp(2.1rem, 3.9vw, 3.15rem);
+  }
+}
+
+@media (max-height: 700px) and (min-width: 961px) {
+  .welcome-left-zone {
+    gap: 20px;
+    padding: 20px 0;
+  }
+
+  body.is-welcome-space .welcome-title {
+    font-size: clamp(2.0rem, 3.95vw, 3.05rem);
+  }
+
+  body.is-welcome-space .welcome-subtitle {
+    margin-top: 10px;
+    font-size: 1rem;
+  }
+}
+
+/* Tablet & Mobile: Stack cleanly with Earth shining in the wide-open middle! */
+@media (max-width: 960px) {
+  body.is-welcome-space .screen-welcome {
+    padding: 26px 22px 104px;
+  }
+
+  .welcome-two-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    min-height: calc(100svh - 130px);
+  }
+
+  .welcome-right-spacer {
+    display: none;
+  }
+
+  .welcome-left-zone {
+    width: 100%;
+    flex: 1;
+    padding: 6px 0 0;
+    align-items: center;
+    text-align: center;
+    justify-content: space-between;
+    animation: orbitalFadeUp 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .welcome-title-group,
+  .welcome-action-group {
+    align-items: center;
+  }
+
+  .welcome-action-group {
+    margin-top: auto;
+    gap: 12px;
+  }
+
+  body.is-welcome-space .welcome-title {
+    align-items: center;
+    font-size: clamp(2.2rem, 6.2vw, 3.25rem);
+  }
+
+  body.is-welcome-space .welcome-subtitle {
+    margin-top: 10px;
+    max-width: 520px;
+  }
+
+  body.is-welcome-space .welcome-actions {
+    justify-content: center;
+  }
+}
+
+@keyframes orbitalFadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @media (max-width: 640px) {
   body.is-welcome-space .screen-welcome {
-    justify-content: flex-start;
-    padding-top: 56px;
-    padding-bottom: 120px;
+    padding: 58px 16px 106px;
   }
 
-  body.is-welcome-space .welcome-card {
-    padding: 20px 18px 18px;
-    border-radius: 28px;
-    max-width: 100%;
-  }
-
-  .portal-inner-frame {
-    inset: 6px;
-    border-radius: 22px;
-  }
-
-  .portal-corner {
-    width: 14px;
-    height: 14px;
-  }
-
-  .portal-tl { top: 11px; left: 11px; }
-  .portal-tr { top: 11px; right: 11px; }
-  .portal-bl { bottom: 11px; left: 11px; }
-  .portal-br { bottom: 11px; right: 11px; }
-
-  body.is-welcome-space .hero-globe-wrap {
-    width: 136px;
-    height: 136px;
-    margin: 4px auto 12px;
+  .welcome-two-zone {
+    min-height: calc(100svh - 164px);
   }
 
   body.is-welcome-space .welcome-audio-bar {
     top: 10px;
     right: 12px;
+    gap: 8px;
+  }
+
+  body.is-welcome-space .welcome-audio-bar .btn-audio {
+    width: 40px;
+    height: 40px;
+  }
+
+  body.is-welcome-space .welcome-eyebrow {
+    font-size: 0.74rem;
+    padding: 5px 13px;
+    margin-bottom: 10px;
+  }
+
+  body.is-welcome-space .welcome-title {
+    font-size: clamp(1.85rem, 8.2vw, 2.55rem);
+  }
+
+  body.is-welcome-space .welcome-subtitle {
+    font-size: 0.92rem;
+    margin-top: 8px;
+  }
+
+  body.is-welcome-space .welcome-actions {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  body.is-welcome-space #btn-start-explore {
+    padding: 13px 26px;
+    font-size: 0.98rem;
+    min-width: 224px;
+  }
+
+  body.is-welcome-space #btn-how-to-play {
+    padding: 12px 22px;
+    font-size: 0.92rem;
+    min-width: 200px;
+  }
+
+  body.is-welcome-space .welcome-motto {
+    font-size: 0.84rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .welcome-earth-bg::before,
   .welcome-earth-bg::after,
-  .portal-sheen,
-  body.is-welcome-space .welcome-card,
-  body.is-welcome-space .hero-ring-outer {
+  .welcome-left-zone,
+  .btn-rocket-icon,
+  body.is-welcome-space #btn-start-explore,
+  body.is-welcome-space #btn-how-to-play {
     animation: none !important;
   }
 }

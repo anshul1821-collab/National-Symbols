@@ -35,7 +35,12 @@ let camera = null;
 let earthGroup = null;
 let earthMesh = null;
 let cloudsMesh = null;
+let welcomeOrbitGroup = null;
+let flagOrbitTiltGroup = null;
+let craftOrbitTiltGroup = null;
+let distantPlanetsGroup = null;
 let orbitRingMesh = null;
+let craftOrbitRingMesh = null;
 let flagsGroup = null;
 let satellites = [];
 let starPoints = null;
@@ -946,28 +951,129 @@ function buildFlagBadgeTexture(img) {
   return tex;
 }
 
+function createSpacecraft() {
+  const craft = new THREE.Group();
+  // Glossy white rocket body oriented along +Y (pitched forward along orbit tangent)
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.11, 0.14, 0.42, 16),
+    new THREE.MeshStandardMaterial({ color: 0xf7fbff, roughness: 0.28, metalness: 0.18 })
+  );
+  craft.add(body);
+
+  const nose = new THREE.Mesh(
+    new THREE.ConeGeometry(0.11, 0.24, 16),
+    new THREE.MeshStandardMaterial({ color: 0xff7b6e, roughness: 0.35, metalness: 0.15 })
+  );
+  nose.position.y = 0.33;
+  craft.add(nose);
+
+  const windowRim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.055, 0.012, 8, 18),
+    new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.3, metalness: 0.65 })
+  );
+  windowRim.position.set(0, 0.06, 0.115);
+  craft.add(windowRim);
+
+  const viewport = new THREE.Mesh(
+    new THREE.CircleGeometry(0.05, 16),
+    new THREE.MeshBasicMaterial({ color: 0x7ef3ff })
+  );
+  viewport.position.set(0, 0.06, 0.117);
+  craft.add(viewport);
+
+  // Three ocean-blue swept fins
+  const finMat = new THREE.MeshStandardMaterial({ color: 0x2ea8e6, roughness: 0.38, metalness: 0.2 });
+  const finGeo = new THREE.BoxGeometry(0.16, 0.14, 0.025);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const fin = new THREE.Mesh(finGeo, finMat);
+    fin.position.set(Math.cos(a) * 0.16, -0.14, Math.sin(a) * 0.16);
+    fin.rotation.y = -a;
+    fin.rotation.z = -0.35;
+    craft.add(fin);
+  }
+
+  // Warm thruster glow cone
+  const flame = new THREE.Mesh(
+    new THREE.ConeGeometry(0.095, 0.26, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.88 })
+  );
+  flame.rotation.x = Math.PI;
+  flame.position.y = -0.33;
+  flame.name = "craft-flame";
+  craft.add(flame);
+
+  craft.scale.setScalar(0.92);
+  return craft;
+}
+
+function createDistantPlanets() {
+  const g = new THREE.Group();
+
+  // Soft pastel peach-lavender ringed planet in open upper-right sky
+  const ringed = new THREE.Group();
+  ringed.position.set(8.2, 3.25, -8.8);
+  ringed.add(
+    new THREE.Mesh(
+      new THREE.SphereGeometry(0.62, 24, 24),
+      new THREE.MeshStandardMaterial({
+        color: 0xf4c7a1,
+        emissive: 0x4b2f68,
+        emissiveIntensity: 0.22,
+        roughness: 0.78
+      })
+    )
+  );
+  const pRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.84, 1.18, 36),
+    new THREE.MeshBasicMaterial({
+      color: 0xe6d4ff,
+      transparent: true,
+      opacity: 0.48,
+      side: THREE.DoubleSide
+    })
+  );
+  pRing.rotation.set(1.25, 0.35, -0.2);
+  ringed.add(pRing);
+  g.add(ringed);
+
+  // Small dreamy mint-sky moon in open lower-left sky (clear of buttons!)
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.3, 20, 20),
+    new THREE.MeshStandardMaterial({
+      color: 0xbfe8ff,
+      emissive: 0x264b78,
+      emissiveIntensity: 0.3,
+      roughness: 0.82
+    })
+  );
+  moon.position.set(-7.4, -3.55, -9.2);
+  g.add(moon);
+
+  return g;
+}
+
 function createOrbitingFlags() {
   const countries = window.COUNTRIES_DATA || [];
-  const preferred = ["india", "brazil", "usa", "japan", "south-africa", "france"];
+  // 5 evenly spaced iconic flags riding neatly along ONE glowing inclined orbital ring!
+  const preferred = ["india", "usa", "brazil", "japan", "france"];
   const picked = preferred.map((id) => countries.find((c) => c.id === id)).filter(Boolean);
-  const list = picked.length >= 4 ? picked : countries.slice(0, 6);
+  const list = picked.length >= 4 ? picked : countries.slice(0, 5);
+  const ORBIT_R = 3.16;
 
   list.forEach((country, idx) => {
     const img = new Image();
     img.onload = () => {
       const mesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.76, 0.53),
+        new THREE.PlaneGeometry(0.72, 0.5),
         new THREE.MeshBasicMaterial({ map: buildFlagBadgeTexture(img), transparent: true, side: THREE.DoubleSide })
       );
       flagsGroup.add(mesh);
       orbitingFlags.push({
         mesh,
-        angle: (idx / list.length) * Math.PI * 2 + 0.35,
-        orbitRadiusX: 3.85 + (idx % 2) * 0.45,
-        orbitRadiusZ: 2.15 + (idx % 2) * 0.35,
-        heightOffset: ((idx % 3) - 1) * 1.25,
-        speed: 0.14 + (idx % 3) * 0.02,
-        phase: idx * 1.1
+        angle: (idx / list.length) * Math.PI * 2 + 0.55,
+        radius: ORBIT_R,
+        speed: 0.12
       });
       if (isActive && !rafId) {
         updateOrbitPositions();
@@ -980,30 +1086,45 @@ function createOrbitingFlags() {
 
 function updateOrbitPositions() {
   const t = animTime;
-  const showFlags = sceneMode === "welcome" || sceneMode === "dashboard";
-  if (flagsGroup) flagsGroup.visible = showFlags;
-  if (orbitRingMesh) orbitRingMesh.visible = showFlags;
-  satellites.forEach((s) => (s.obj.visible = showFlags));
+  const showOrbits = sceneMode === "welcome" || sceneMode === "dashboard";
+  if (welcomeOrbitGroup) welcomeOrbitGroup.visible = showOrbits;
+  if (distantPlanetsGroup) distantPlanetsGroup.visible = sceneMode === "welcome";
 
-  if (showFlags) {
+  if (showOrbits && camera) {
+    // Keep flags evenly spaced ON the tilted orbital ring, always upright facing camera!
     orbitingFlags.forEach((f) => {
       const a = f.angle + t * f.speed;
-      const x = Math.cos(a) * f.orbitRadiusX;
-      const z = Math.sin(a) * f.orbitRadiusZ;
-      const y = f.heightOffset + Math.sin(t * 1.3 + f.phase) * 0.2;
-      f.mesh.position.set(x, y, z);
-      f.mesh.rotation.set(0, 0, Math.sin(t * 1.1 + f.phase) * 0.06);
-      f.mesh.scale.setScalar(0.72 + (z + 2.4) * 0.085);
-      const maxOp = sceneMode === "dashboard" ? 0.52 : 0.96;
-      const minOp = sceneMode === "dashboard" ? 0.22 : 0.52;
-      f.mesh.material.opacity = z < -1.1 ? minOp : maxOp;
+      f.mesh.position.set(Math.cos(a) * f.radius, 0, Math.sin(a) * f.radius);
+      f.mesh.quaternion.copy(camera.quaternion);
+      // Cancel parent group's tilt so every flag stays gracefully level
+      if (flagOrbitTiltGroup) {
+        const inv = flagOrbitTiltGroup.quaternion.clone().invert();
+        f.mesh.quaternion.premultiply(inv);
+      }
+      const depthWorld = f.mesh.getWorldPosition(tmpLabelWorld).z;
+      const earthZ = earthGroup ? earthGroup.position.z : 0;
+      const relZ = depthWorld - earthZ;
+      const inBack = relZ < -0.35;
+      f.mesh.scale.setScalar(inBack ? 0.78 : 1.0);
+      const maxOp = sceneMode === "dashboard" ? 0.45 : 0.96;
+      const minOp = sceneMode === "dashboard" ? 0.18 : 0.36;
+      f.mesh.material.opacity = inBack ? minOp : maxOp;
     });
 
+    // Spacecraft & satellite ride smoothly along the secondary inclined orbit ring
     satellites.forEach((s) => {
       const a = s.angle + t * s.speed;
-      s.obj.position.set(Math.cos(a) * s.rx, Math.sin(a) * s.ry + s.yBase, Math.sin(a) * s.rz);
-      s.obj.rotation.y = -a + Math.PI / 2;
-      s.obj.rotation.z = Math.sin(t * 1.5 + s.angle) * 0.22;
+      const x = Math.cos(a) * s.radius;
+      const z = Math.sin(a) * s.radius;
+      s.obj.position.set(x, 0, z);
+      // Aim nose along orbit tangent direction (-sin a, 0, cos a)
+      if (s.isCraft) {
+        s.obj.rotation.set(Math.PI / 2, 0, a);
+        const flame = s.obj.getObjectByName("craft-flame");
+        if (flame) flame.scale.y = 0.85 + Math.sin(t * 24) * 0.22;
+      } else {
+        s.obj.rotation.set(0, -a + Math.PI / 2, Math.sin(t * 1.6 + s.angle) * 0.2);
+      }
     });
   }
 }
@@ -1153,27 +1274,50 @@ function initScene() {
     earthGroup.quaternion.copy(getTargetQuatForLatLon(20, 45));
     scene.add(earthGroup);
 
-    // Orbital track ring & 2 miniature satellites (Welcome/Hub only)
-    orbitRingMesh = new THREE.Mesh(
-      new THREE.TorusGeometry(3.2, 0.012, 8, 96),
-      new THREE.MeshBasicMaterial({ color: 0x99dcff, transparent: true, opacity: 0.25 })
-    );
-    orbitRingMesh.rotation.x = Math.PI / 2.25;
-    orbitRingMesh.rotation.y = -0.25;
-    scene.add(orbitRingMesh);
+    // Distant planets add layered cosmic depth strictly on Welcome
+    distantPlanetsGroup = createDistantPlanets();
+    scene.add(distantPlanetsGroup);
 
-    const sat1 = createSatellite();
-    const sat2 = createSatellite();
-    sat2.scale.setScalar(0.8);
-    scene.add(sat1, sat2);
-    satellites = [
-      { obj: sat1, angle: 0.5, rx: 3.15, ry: 0.85, rz: 2.35, yBase: 0.35, speed: 0.22 },
-      { obj: sat2, angle: 3.6, rx: 3.45, ry: -0.7, rz: 2.55, yBase: -0.45, speed: 0.17 }
-    ];
+    // Unified orbital rig that tracks Earth's position & scale seamlessly across ALL layouts!
+    welcomeOrbitGroup = new THREE.Group();
+    scene.add(welcomeOrbitGroup);
+
+    // Ring 1: Inclined flag orbit (5 evenly spaced flags glide right along the glowing track!)
+    flagOrbitTiltGroup = new THREE.Group();
+    flagOrbitTiltGroup.rotation.set(0.36, 0.08, -0.22);
+    welcomeOrbitGroup.add(flagOrbitTiltGroup);
+
+    orbitRingMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(3.16, 0.014, 10, 128),
+      new THREE.MeshBasicMaterial({ color: 0x99dcff, transparent: true, opacity: 0.44 })
+    );
+    orbitRingMesh.rotation.x = Math.PI / 2;
+    flagOrbitTiltGroup.add(orbitRingMesh);
 
     flagsGroup = new THREE.Group();
-    scene.add(flagsGroup);
+    flagOrbitTiltGroup.add(flagsGroup);
     createOrbitingFlags();
+
+    // Ring 2: Gently crisscrossing spacecraft + satellite track
+    craftOrbitTiltGroup = new THREE.Group();
+    craftOrbitTiltGroup.rotation.set(-0.24, 0.14, 0.28);
+    welcomeOrbitGroup.add(craftOrbitTiltGroup);
+
+    craftOrbitRingMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(2.86, 0.01, 8, 112),
+      new THREE.MeshBasicMaterial({ color: 0xdcc5ff, transparent: true, opacity: 0.34 })
+    );
+    craftOrbitRingMesh.rotation.x = Math.PI / 2;
+    craftOrbitTiltGroup.add(craftOrbitRingMesh);
+
+    const rocket = createSpacecraft();
+    const sat = createSatellite();
+    sat.scale.setScalar(0.86);
+    craftOrbitTiltGroup.add(rocket, sat);
+    satellites = [
+      { obj: rocket, angle: 0.4, radius: 2.86, speed: 0.24, isCraft: true },
+      { obj: sat, angle: 3.55, radius: 2.86, speed: 0.24, isCraft: false }
+    ];
 
     // Interactive Atlas drag, click-marker, and wheel zoom listeners
     bindCanvasInteractions();
@@ -1539,12 +1683,19 @@ function applyLayoutTargets(snap = false) {
       targetCamZ = 8.35; targetEarthPos.set(0, 0.05, -0.65); targetEarthScale = 1.0;
     }
   } else {
+    const h = Math.max(window.innerHeight || 1, 1);
     if (w <= 640) {
-      targetCamZ = 9.0; targetEarthPos.set(0, 1.85, -0.5); targetEarthScale = 0.82;
+      // Mobile: Earth floats cleanly between top title and bottom buttons/Exploro bar
+      targetCamZ = 10.6; targetEarthPos.set(0, 0.16, -0.2); targetEarthScale = 0.7;
     } else if (w <= 960) {
-      targetCamZ = 8.4; targetEarthPos.set(0, 0.55, -0.4); targetEarthScale = 0.94;
+      // Tablet: centered balanced hero Earth
+      targetCamZ = 9.5; targetEarthPos.set(0, 0.1, -0.2); targetEarthScale = 0.8;
+    } else if (w <= 1180 || h <= 700) {
+      // Compact laptop: two-zone right-side hero Earth with wide gap from left text
+      targetCamZ = 8.95; targetEarthPos.set(2.35, 0.24, -0.2); targetEarthScale = 0.87;
     } else {
-      targetCamZ = 7.6; targetEarthPos.set(0, 0.05, -0.35); targetEarthScale = 1.06;
+      // Desktop: cinematic two-zone hero Earth cleanly right of title & above Exploro
+      targetCamZ = 8.55; targetEarthPos.set(2.48, 0.26, -0.2); targetEarthScale = 0.94;
     }
   }
 
@@ -1552,9 +1703,9 @@ function applyLayoutTargets(snap = false) {
     earthGroup.position.copy(targetEarthPos);
     earthGroup.scale.setScalar(targetEarthScale);
     camera.position.z = targetCamZ;
-    if (flagsGroup) {
-      flagsGroup.position.copy(targetEarthPos);
-      flagsGroup.scale.setScalar(targetEarthScale * 0.96);
+    if (welcomeOrbitGroup) {
+      welcomeOrbitGroup.position.copy(targetEarthPos);
+      welcomeOrbitGroup.scale.setScalar(targetEarthScale * 0.96);
     }
   } else if (resized && isActive) {
     renderNow();
@@ -1611,9 +1762,9 @@ function tick(now) {
   );
   camera.position.z = Number.isFinite(nextCamZ) ? nextCamZ : targetCamZ;
 
-  if (flagsGroup) {
-    flagsGroup.position.copy(earthGroup.position);
-    flagsGroup.scale.setScalar(earthGroup.scale.x * 0.96);
+  if (welcomeOrbitGroup) {
+    welcomeOrbitGroup.position.copy(earthGroup.position);
+    welcomeOrbitGroup.scale.setScalar(earthGroup.scale.x * 0.96);
   }
 
   // Rotation logic
