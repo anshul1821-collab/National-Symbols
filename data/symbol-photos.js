@@ -263,5 +263,45 @@ window.SYMBOL_PHOTOS = {
     "credit": "Hamachidori",
     "license": "CC BY-SA 3.0",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rosa_Red_Chateau01.jpg"
+  },
+  "france-bird": {
+    "photo": "assets/images/photos/france-bird.jpg",
+    "fallback": "assets/images/symbols/rooster.svg",
+    "scientificName": "Gallus gallus domesticus",
+    "shortFact": "French sports teams proudly wear a rooster badge as a sign of bravery!",
+    "alt": "Colourful Gallic rooster standing on bright green grass",
+    "credit": "Iesmgb2",
+    "license": "CC BY 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2010-04-23._Santiago_de_Compostela._Galo_na_alameda.jpg"
+  },
+  "france-flower": {
+    "photo": "assets/images/photos/france-flower.jpg",
+    "fallback": "assets/images/symbols/iris.svg",
+    "scientificName": "Iris germanica",
+    "shortFact": "The iris inspired the golden fleur-de-lis symbol used by French kings long ago!",
+    "alt": "Purple and gold blooming iris flower",
+    "credit": "User:GinoMM",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Iris_Germanica_2012-2.jpg"
+  },
+  "uk-bird": {
+    "photo": "assets/images/photos/uk-bird.jpg",
+    "fallback": "assets/images/symbols/robin.svg",
+    "scientificName": "Erithacus rubecula",
+    "shortFact": "Robins are super friendly and often sing loudly even on chilly winter days!",
+    "alt": "European robin with a bright orange-red chest perched on a branch",
+    "credit": "Francis C. Franklin",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Erithacus_rubecula_with_cocked_head.jpg"
+  },
+  "uk-flower": {
+    "photo": "assets/images/photos/uk-flower.jpg",
+    "fallback": "assets/images/symbols/rose.svg",
+    "scientificName": "Rosa",
+    "shortFact": "The red rose has been a famous emblem in England for more than 500 years!",
+    "alt": "Blooming red roses in a lush green garden in England",
+    "credit": "Acabashi",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_red_rose_in_Great_Waltham,_Essex,_England_01.JPG"
   }
 };

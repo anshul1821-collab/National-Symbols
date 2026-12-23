@@ -76,6 +76,8 @@
   let activeDetailId = null;
 
   // Match game state
+  let matchWrongTimer = null;
+  let matchFinishTimer = null;
   let matchState = {
     categoryKey: "flags",
     pairs: [],
@@ -88,21 +90,45 @@
     locked: false
   };
 
+  function clearMatchTimers() {
+    if (matchWrongTimer) {
+      clearTimeout(matchWrongTimer);
+      matchWrongTimer = null;
+    }
+    if (matchFinishTimer) {
+      clearTimeout(matchFinishTimer);
+      matchFinishTimer = null;
+    }
+  }
+
   // Quiz state (shared engine for Guess the Country & World Challenge)
   let guessState = null;
   let challengeState = null;
+
+  function toSafeNonNegInt(val) {
+    const n = Number(val);
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+  }
 
   function loadProgress() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return defaultState();
       return {
         ...defaultState(),
         ...parsed,
-        exploredCountries: Array.isArray(parsed.exploredCountries) ? parsed.exploredCountries : [],
-        completedMatches: Array.isArray(parsed.completedMatches) ? parsed.completedMatches : [],
-        badges: Array.isArray(parsed.badges) ? parsed.badges : []
+        totalScore: toSafeNonNegInt(parsed.totalScore),
+        bestScore: toSafeNonNegInt(parsed.bestScore),
+        completedChallenges: toSafeNonNegInt(parsed.completedChallenges),
+        bestChallengeScore: toSafeNonNegInt(parsed.bestChallengeScore),
+        bestGuessScore: toSafeNonNegInt(parsed.bestGuessScore),
+        exploredCountries: Array.isArray(parsed.exploredCountries) ? [...new Set(parsed.exploredCountries)] : [],
+        completedMatches: Array.isArray(parsed.completedMatches) ? [...new Set(parsed.completedMatches)] : [],
+        badges: Array.isArray(parsed.badges) ? [...new Set(parsed.badges)] : [],
+        sfxMuted: Boolean(parsed.sfxMuted),
+        musicMuted: parsed.musicMuted === undefined ? true : Boolean(parsed.musicMuted)
       };
     } catch (_err) {
       return defaultState();
@@ -481,6 +507,7 @@
   };
 
   function showScreen(name, pushHistory = true) {
+    if (name !== "match-game") clearMatchTimers();
     if (pushHistory && currentScreen && currentScreen !== name) {
       screenHistory.push(currentScreen);
     }
@@ -816,6 +843,7 @@
   function startMatchGame(categoryKey) {
     const cat = MATCH_CATEGORIES[categoryKey];
     if (!cat) return;
+    clearMatchTimers();
 
     // Strictly exclude countries without verified/assigned symbol in this category
     const eligible = COUNTRIES.filter((c) => {
@@ -1009,7 +1037,9 @@
       if (pCard) pCard.classList.add("is-wrong");
       if (cCard) cCard.classList.add("is-wrong");
 
-      setTimeout(() => {
+      matchWrongTimer = setTimeout(() => {
+        matchWrongTimer = null;
+        if (currentScreen !== "match-game") return;
         matchState.selectedPicId = null;
         matchState.selectedCountryId = null;
         matchState.locked = false;
@@ -1026,17 +1056,24 @@
     }
     updateHud();
 
-    setTimeout(() => {
+    const roundKey = matchState.categoryKey;
+    const roundScore = matchState.roundScore;
+    const roundAttempts = matchState.attempts;
+    const roundTotal = matchState.pairs.length;
+
+    matchFinishTimer = setTimeout(() => {
+      matchFinishTimer = null;
+      if (currentScreen !== "match-game" || matchState.matchedIds.size !== matchState.pairs.length) return;
       playSound("fanfare");
       fireConfetti(105);
 
-      const mistakes = matchState.attempts - matchState.pairs.length;
+      const mistakes = roundAttempts - roundTotal;
       const stars = mistakes === 0 ? "⭐⭐⭐" : mistakes <= 2 ? "⭐⭐" : "⭐";
       $("match-complete-stars").textContent = stars;
       $("match-complete-summary").textContent =
         mistakes === 0
-          ? `Perfect match! You got all 4 right on the first try (+${matchState.roundScore} pts)!`
-          : `Great exploring! You matched all 4 pairs and earned +${matchState.roundScore} points!`;
+          ? `Perfect match! You got all 4 right on the first try (+${roundScore} pts)!`
+          : `Great exploring! You matched all 4 pairs and earned +${roundScore} points!`;
 
       $("match-board").hidden = true;
       $("match-complete").hidden = false;
@@ -1044,8 +1081,8 @@
       const allMatchesDone = progress.completedMatches.length >= 4;
       emitCompanion(allMatchesDone ? "GAME_COMPLETED" : "LEVEL_COMPLETED", {
         source: "match",
-        category: cat.key,
-        score: matchState.roundScore
+        category: roundKey,
+        score: roundScore
       });
 
       if (cat.badgeId) {
@@ -1619,6 +1656,9 @@
       progress = defaultState();
       progress.sfxMuted = sfxMuted;
       progress.musicMuted = musicMuted;
+      toastQueue = [];
+      toastShowing = false;
+      $("badge-toast").hidden = true;
       saveProgress();
       updateHud();
       renderDashboardBadges();

@@ -453,9 +453,16 @@ body.is-atlas-detail .atlas-detail-globe-bar {
   }
 
   body.is-atlas-detail .we-talk-popover {
-    left: 170px;
+    left: 152px;
     right: auto;
     bottom: 66px;
+  }
+}
+
+@media (min-width: 961px) and (max-width: 1240px) {
+  body.is-atlas-detail .we-talk-popover {
+    left: 20px;
+    bottom: 248px;
   }
 }
 

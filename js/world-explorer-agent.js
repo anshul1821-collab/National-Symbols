@@ -98,6 +98,7 @@ const INCORRECT_ANSWER_LINES = [
 let currentState = STATES.IDLE;
 let stateTimer = null;
 let bubbleTimer = null;
+let delayedSayTimer = null;
 let talkOpen = false;
 let lineCursor = 0;
 let wrongMatchCursor = 0;
@@ -400,8 +401,16 @@ function stopRenderLoop() {
   }
 }
 
+function clearDelayedSay() {
+  if (delayedSayTimer) {
+    clearTimeout(delayedSayTimer);
+    delayedSayTimer = null;
+  }
+}
+
 function dispose3D() {
   stopRenderLoop();
+  clearDelayedSay();
   if (stateTimer) clearTimeout(stateTimer);
   if (bubbleTimer) clearTimeout(bubbleTimer);
   if (pmremGenerator) {
@@ -596,11 +605,12 @@ function closeTalkPanel() {
 }
 
 function handlePlayerMessage(text) {
+  clearDelayedSay();
   setState(STATES.THINKING, 0);
-  setTimeout(() => {
+  delayedSayTimer = setTimeout(() => {
+    delayedSayTimer = null;
     const reply = answerQuestion(text);
-    const nextState = /clue|hint|let me/i.test(reply) ? STATES.EXPLAINING : STATES.EXPLAINING;
-    say(reply, { state: nextState, stateMs: 2600, bubbleMs: 8500 });
+    say(reply, { state: STATES.EXPLAINING, stateMs: 2600, bubbleMs: 8500 });
   }, 320);
 }
 
@@ -633,6 +643,7 @@ function syncHintButton(screen) {
 
 export function emit(eventName, detail = {}) {
   if (!rootEl) return;
+  clearDelayedSay();
   const ctx = getGameCtx();
   syncHintButton(ctx.screen);
 
@@ -784,7 +795,8 @@ export function emit(eventName, detail = {}) {
         stateMs: 1200,
         bubbleMs: 0
       });
-      setTimeout(() => {
+      delayedSayTimer = setTimeout(() => {
+        delayedSayTimer = null;
         const clue = buildContextualHint(getGameCtx());
         say(clue, { state: STATES.EXPLAINING, stateMs: 2600, bubbleMs: 8500 });
       }, 450);
@@ -936,6 +948,17 @@ function shortSymbolReply(country, prop) {
   return `${country.name}'s ${prop} is the ${sym.name} (${label})!`;
 }
 
+function isQuizTargetCountry(ctx, country) {
+  if (!ctx || !country || !ctx.quizQuestion) return false;
+  const q = ctx.quizQuestion;
+  if (q.answer === country.name) return true;
+  if (q.categoryLabel === "Capital" && q.answer === country.capital) return true;
+  if (q.categoryLabel === "Continent" && q.question && q.question.toLowerCase().includes(country.name.toLowerCase())) {
+    return true;
+  }
+  return false;
+}
+
 function answerQuestion(raw) {
   const low = raw.trim().toLowerCase();
   const ctx = getGameCtx();
@@ -982,7 +1005,7 @@ function answerQuestion(raw) {
   // Country lookup
   const country = findCountryInText(low);
   if (country) {
-    if (quizActive && ctx.quizQuestion && ctx.quizQuestion.answer === country.name) {
+    if (quizActive && isQuizTargetCountry(ctx, country)) {
       return buildContextualHint(ctx);
     }
     if (/\bflag\b/.test(low)) return shortSymbolReply(country, "flag");
@@ -994,9 +1017,12 @@ function answerQuestion(raw) {
     return `${country.name} is in ${country.continent}. Capital: ${country.capital}!`;
   }
 
-  // Reverse symbol lookup
+  // Reverse symbol lookup (respect user's explicit category word like "bird" first)
+  const propOrder = /\bbird\b/.test(low)
+    ? ["bird", "animal", "flag", "flower"]
+    : ["flag", "animal", "bird", "flower"];
   for (const c of countries) {
-    for (const prop of ["flag", "animal", "bird", "flower"]) {
+    for (const prop of propOrder) {
       const sym = c[prop];
       if (!sym || sym.status === "none") continue;
       const parts = sym.name.toLowerCase().split(/\s+/);
@@ -1005,7 +1031,7 @@ function answerQuestion(raw) {
         terms.push(parts[parts.length - 1]);
       }
       if (terms.some((t) => new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(low))) {
-        if (quizActive && ctx.quizQuestion && ctx.quizQuestion.answer === c.name) {
+        if (quizActive && isQuizTargetCountry(ctx, c)) {
           return buildContextualHint(ctx);
         }
         return shortSymbolReply(c, prop);

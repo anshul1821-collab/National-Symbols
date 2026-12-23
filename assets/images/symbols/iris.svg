@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Iris flower illustration">
+  <rect width="240" height="240" rx="32" fill="#f7f1ff"/>
+  <!-- Leaves -->
+  <path d="M118 214 C104 176 92 146 84 114 C96 138 110 166 122 214 Z" fill="#5fb878" stroke="#2f6e44" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M122 214 C136 176 148 142 158 106 C146 138 134 170 120 214 Z" fill="#4aa467" stroke="#2f6e44" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Stem -->
+  <path d="M120 214 C120 176 120 144 120 112" stroke="#2f6e44" stroke-width="9" stroke-linecap="round"/>
+  <!-- Upright standard petals -->
+  <path d="M120 112 C94 92 92 48 120 34 C148 48 146 92 120 112 Z" fill="#9c7be6" stroke="#4a317f" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M118 110 C82 96 68 62 94 46 C108 56 116 82 118 110 Z" fill="#b497f2" stroke="#4a317f" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M122 110 C158 96 172 62 146 46 C132 56 124 82 122 110 Z" fill="#8b68db" stroke="#4a317f" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Drooping fall petals with golden beard -->
+  <path d="M118 114 C86 112 58 132 62 156 C66 176 96 168 116 142 Z" fill="#7c54cf" stroke="#4a317f" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M122 114 C154 112 182 132 178 156 C174 176 144 168 124 142 Z" fill="#7c54cf" stroke="#4a317f" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M120 116 C102 128 98 164 120 178 C142 164 138 128 120 116 Z" fill="#8c66de" stroke="#4a317f" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Golden iris beards -->
+  <path d="M120 120 C116 132 116 146 120 156 C124 146 124 132 120 120 Z" fill="#ffd166" stroke="#c88c14" stroke-width="2"/>
+  <path d="M110 122 C100 128 92 138 88 144 C96 142 106 134 112 126 Z" fill="#ffd166"/>
+  <path d="M130 122 C140 128 148 138 152 144 C144 142 134 134 128 126 Z" fill="#ffd166"/>
+</svg>

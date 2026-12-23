@@ -27,8 +27,8 @@
 /* Live Speech Bubble */
 .we-bubble {
   position: relative;
-  max-width: 225px;
-  padding: 10px 13px;
+  max-width: 196px;
+  padding: 9px 12px;
   border-radius: 20px;
   background: #ffffff;
   border: 2.5px solid #65c7f2;
@@ -89,8 +89,8 @@
 
 .we-stage {
   position: relative;
-  width: 138px;
-  height: 146px;
+  width: 120px;
+  height: 126px;
   padding: 0;
   border: none;
   background: transparent;
@@ -342,10 +342,30 @@
   cursor: pointer;
 }
 
-/* Give gentle breathing room on desktop & mobile so character never blocks gameplay */
+/* Keep Exploro in its own clean side lane so it never covers game cards or Match buttons on desktop */
 @media (min-width: 1120px) {
   .app-main {
     padding-bottom: 120px;
+  }
+}
+
+@media (min-width: 821px) and (max-width: 1460px) {
+  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-dashboard,
+  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-explore,
+  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-match-menu,
+  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-match-game,
+  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-quiz {
+    padding-right: 170px;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1460px) {
+  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-dashboard,
+  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-explore,
+  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-match-menu,
+  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-match-game,
+  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-quiz {
+    padding-right: 128px;
   }
 }
 

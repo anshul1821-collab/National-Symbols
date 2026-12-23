@@ -414,20 +414,20 @@ const COUNTRIES_DATA = [
         "A bright, proud rooster that has been a traditional emblem of France for hundreds of years. You can often see it on French sports shirts!"
     },
     bird: {
-      name: "Not officially designated",
-      status: "none",
-      statusLabel: "Not officially designated",
-      image: null,
+      name: "Gallic Rooster",
+      status: "traditional",
+      statusLabel: "Traditional Symbol",
+      image: "assets/images/symbols/rooster.svg",
       description:
-        "France has no separate official wild national bird. Its traditional feathered emblem is the Gallic Rooster, listed as its traditional animal symbol."
+        "Although France has no official wild national bird by law, the Gallic Rooster is its famous traditional feathered emblem—known for courage and proudly worn on French sports jerseys."
     },
     flower: {
-      name: "Not officially designated",
-      status: "none",
-      statusLabel: "Not officially designated",
-      image: null,
+      name: "Iris",
+      status: "traditional",
+      statusLabel: "Traditional Symbol",
+      image: "assets/images/symbols/iris.svg",
       description:
-        "France does not have an officially designated national flower today. Long ago, kings used a stylized iris design called the fleur-de-lis."
+        "A graceful purple-and-gold flower that inspired France's historic royal emblem, the fleur-de-lis. It is remembered as a traditional floral symbol of France."
     },
     facts: [
       "The famous Eiffel Tower in Paris is over 300 metres tall!",
@@ -464,20 +464,20 @@ const COUNTRIES_DATA = [
         "A mighty big cat with a golden mane. The lion is not named by a modern law, but it is a famous traditional emblem on royal crests and coats of arms."
     },
     bird: {
-      name: "Not officially designated",
-      status: "none",
-      statusLabel: "Not officially designated",
-      image: null,
+      name: "European Robin",
+      status: "popular",
+      statusLabel: "Popular Symbol",
+      image: "assets/images/symbols/robin.svg",
       description:
-        "The United Kingdom has no official national bird by law. In a fun public vote, the little red-breasted European Robin was the favourite!"
+        "A cheerful little songbird with a bright orange-red chest. The United Kingdom has no official national bird by law, and the European Robin won Britain's national bird vote!"
     },
     flower: {
-      name: "Not officially designated",
-      status: "none",
-      statusLabel: "Not officially designated",
-      image: null,
+      name: "Red Rose",
+      status: "traditional",
+      statusLabel: "Traditional Symbol",
+      image: "assets/images/symbols/rose.svg",
       description:
-        "The UK as a whole has no single official national flower. Each part has its own emblem: Rose (England), Thistle (Scotland), Daffodil (Wales), and Shamrock (Northern Ireland)."
+        "A famous crimson garden flower loved across England. The UK has no single official flower—Scotland uses the thistle, Wales the daffodil, and Northern Ireland the shamrock."
     },
     facts: [
       "The United Kingdom includes four nations: England, Scotland, Wales, and Northern Ireland.",
@@ -490,7 +490,7 @@ const COUNTRIES_DATA = [
     isoCode: "ZAF",
     name: "South Africa",
     capital: "Pretoria",
-    capitalNote: "Executive capital (Cape Town: legislative, Bloemfontein: judicial)",
+    capitalNote: "Executive capital; Cape Town: legislative, Bloemfontein: judicial",
     continent: "Africa",
     lat: -30.56,
     lon: 22.94,

@@ -622,7 +622,8 @@ function applyCountryHighlight(country) {
 
     if (activePinRing) {
       activePinRing.position.copy(entry.basePos);
-      activePinRing.lookAt(entry.basePos.clone().multiplyScalar(2));
+      // Copy local-space marker orientation so the ring lies flat against Earth regardless of translation/rotation!
+      activePinRing.quaternion.copy(entry.group.quaternion);
       activePinRing.visible = true;
     }
 
@@ -1085,6 +1086,7 @@ function createOrbitingFlags() {
         renderNow();
       }
     };
+    img.onerror = () => {};
     img.src = country.flag.image;
   });
 }
@@ -1474,14 +1476,19 @@ function focusCountry(countryId, { openDetail = true, instant = false } = {}) {
   velPitch = 0;
 
   const newVec = latLonToVec3(country.lat, country.lon, PIN_RADIUS);
-  if (prevCountryPos && isFiniteVec3(prevCountryPos) && selectedCountryId !== country.id) {
-    buildTravelArc(prevCountryPos, newVec);
-  }
+  const fromVec =
+    prevCountryPos && isFiniteVec3(prevCountryPos) && selectedCountryId !== country.id
+      ? prevCountryPos.clone()
+      : null;
   prevCountryPos = newVec.clone();
   selectedCountryId = country.id;
   atlasDetailOpen = Boolean(openDetail);
 
   applyCountryHighlight(country);
+  // Build travel arc AFTER applyCountryHighlight (which calls clearCountryHighlight and hides travelArcGroup)
+  if (fromVec) {
+    buildTravelArc(fromVec, newVec);
+  }
   applyLayoutTargets(Boolean(instant));
 
   const endQ = getTargetQuatForLatLon(country.lat, country.lon);
@@ -2043,6 +2050,9 @@ function dispose() {
   if (canvasEl) {
     canvasEl.removeEventListener("webglcontextlost", handleContextLost);
     canvasEl.removeEventListener("webglcontextrestored", handleContextRestored);
+  }
+  if (burstPoints && burstPoints.material && burstPoints.material.map) {
+    burstPoints.material.map.dispose();
   }
   if (renderer) {
     renderer.dispose();
