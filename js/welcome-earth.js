@@ -19,10 +19,17 @@ import * as THREE from "../assets/vendor/three/three.module.min.js";
 
 const EARTH_RADIUS = 2.15;
 const HIGHLIGHT_FILL_RADIUS = 2.162;
-const HIGHLIGHT_LINE_RADIUS = 2.174;
+const HIGHLIGHT_LINE_RADIUS = 2.172;
 const PIN_RADIUS = 2.17;
-const MIN_ZOOM_Z = 4.9;
+const MIN_ZOOM_Z = 4.55;
 const MAX_ZOOM_Z = 9.4;
+
+const EARTH_TEX_URLS = {
+  albedo: "assets/images/earth/earth-albedo.jpg",
+  bump: "assets/images/earth/earth-bump.jpg",
+  roughness: "assets/images/earth/earth-roughness.jpg",
+  clouds: "assets/images/earth/earth-clouds.png"
+};
 
 let containerEl = null;
 let canvasEl = null;
@@ -35,6 +42,9 @@ let camera = null;
 let earthGroup = null;
 let earthMesh = null;
 let cloudsMesh = null;
+let cloudShadowMesh = null;
+let innerAtmoMesh = null;
+let outerAtmoMesh = null;
 let welcomeOrbitGroup = null;
 let flagOrbitTiltGroup = null;
 let craftOrbitTiltGroup = null;
@@ -94,8 +104,12 @@ let lastCanvasW = 0;
 let lastCanvasH = 0;
 let lastDpr = 0;
 let albedoTexRef = null;
+let bumpTexRef = null;
+let roughTexRef = null;
 let cloudTexRef = null;
 let dotTexRef = null;
+let maxAniso = 4;
+const tmpSunDir = new THREE.Vector3();
 
 // Smooth rotation slerp state
 let rotAnim = null; // { startQ, endQ, startTime, duration }
@@ -310,20 +324,106 @@ function createEarthTextures() {
 }
 
 /* ===================================================
+   HIGH-RES PIXAR PBR EARTH TEXTURES (Offline 2K Baked Assets)
+   Loads assets/images/earth/* asynchronously over an instant
+   procedural fallback so the globe is never blank on frame 0.
+   =================================================== */
+function loadHighResEarthTextures(onLoaded) {
+  const loader = new THREE.TextureLoader();
+  const configureTex = (tex, isSRGB) => {
+    tex.colorSpace = isSRGB ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    tex.anisotropy = maxAniso;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = true;
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  loader.load(
+    EARTH_TEX_URLS.albedo,
+    (tex) => {
+      configureTex(tex, true);
+      if (earthMesh && earthMesh.material) {
+        earthMesh.material.map = tex;
+        earthMesh.material.needsUpdate = true;
+        albedoTexRef = tex;
+        onLoaded();
+      }
+    },
+    undefined,
+    () => {}
+  );
+
+  loader.load(
+    EARTH_TEX_URLS.bump,
+    (tex) => {
+      configureTex(tex, false);
+      if (earthMesh && earthMesh.material) {
+        earthMesh.material.bumpMap = tex;
+        earthMesh.material.bumpScale = 0.052;
+        earthMesh.material.needsUpdate = true;
+        bumpTexRef = tex;
+        onLoaded();
+      }
+    },
+    undefined,
+    () => {}
+  );
+
+  loader.load(
+    EARTH_TEX_URLS.roughness,
+    (tex) => {
+      configureTex(tex, false);
+      if (earthMesh && earthMesh.material) {
+        earthMesh.material.roughnessMap = tex;
+        earthMesh.material.roughness = 1.0;
+        earthMesh.material.needsUpdate = true;
+        roughTexRef = tex;
+        onLoaded();
+      }
+    },
+    undefined,
+    () => {}
+  );
+
+  loader.load(
+    EARTH_TEX_URLS.clouds,
+    (tex) => {
+      configureTex(tex, true);
+      if (cloudsMesh && cloudsMesh.material) {
+        cloudsMesh.material.map = tex;
+        cloudsMesh.material.opacity = 0.72;
+        cloudsMesh.material.needsUpdate = true;
+      }
+      if (cloudShadowMesh && cloudShadowMesh.material) {
+        cloudShadowMesh.material.map = tex;
+        cloudShadowMesh.material.opacity = 0.14;
+        cloudShadowMesh.material.needsUpdate = true;
+      }
+      cloudTexRef = tex;
+      onLoaded();
+    },
+    undefined,
+    () => {}
+  );
+}
+
+/* ===================================================
    COUNTRY BOUNDARY HIGHLIGHT (Exact Natural Earth Polygon!)
    =================================================== */
 function initHighlightLayer() {
   highlightCanvas = document.createElement("canvas");
-  highlightCanvas.width = 1024;
-  highlightCanvas.height = 512;
+  highlightCanvas.width = 2048;
+  highlightCanvas.height = 1024;
   highlightCtx = highlightCanvas.getContext("2d");
 
   highlightTex = new THREE.CanvasTexture(highlightCanvas);
   highlightTex.colorSpace = THREE.SRGBColorSpace;
-  highlightTex.anisotropy = 4;
+  highlightTex.anisotropy = maxAniso;
 
   highlightOverlayMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(HIGHLIGHT_FILL_RADIUS, 48, 48),
+    new THREE.SphereGeometry(HIGHLIGHT_FILL_RADIUS, 96, 72),
     new THREE.MeshBasicMaterial({
       map: highlightTex,
       transparent: true,
@@ -564,20 +664,21 @@ function applyCountryHighlight(country) {
   const W = highlightCanvas.width;
   const H = highlightCanvas.height;
 
-  // 1. Soft illuminated polygon fill + glowing edge on equirectangular overlay canvas
+  // 1. Soft illuminated polygon fill + crisp glowing edge on 2K overlay canvas
+  // Keeps underlying forests, mountains & coastlines visibly sharp!
   if (rings.length > 0) {
     highlightCtx.save();
     try {
       highlightCtx.globalCompositeOperation = "source-over";
       highlightCtx.shadowColor = "#FFD166";
-      highlightCtx.shadowBlur = 14;
+      highlightCtx.shadowBlur = 18;
       rings.forEach((ring) => {
         highlightCtx.beginPath();
         traceRingLL(highlightCtx, ring, W, H);
-        highlightCtx.fillStyle = "rgba(255, 221, 92, 0.58)";
+        highlightCtx.fillStyle = "rgba(255, 224, 96, 0.42)";
         highlightCtx.fill();
-        highlightCtx.strokeStyle = "#FFF4B0";
-        highlightCtx.lineWidth = 3.2;
+        highlightCtx.strokeStyle = "#FFF6BF";
+        highlightCtx.lineWidth = 4.6;
         highlightCtx.lineJoin = "round";
         highlightCtx.stroke();
       });
@@ -589,13 +690,7 @@ function applyCountryHighlight(country) {
     }
     highlightTex.needsUpdate = true;
 
-    // 2. Razor-sharp glowing 3D boundary LineLoops right on the sphere (depth-occluded behind Earth!)
-    const lineMat = new THREE.LineBasicMaterial({
-      color: 0xfff3a1,
-      transparent: true,
-      opacity: 0.96,
-      depthTest: true
-    });
+    // 2. Crisp glowing 3D boundary LineLoops right on the sphere (depth-occluded behind Earth!)
     rings.forEach((ring) => {
       const pts3 = [];
       for (let i = 0; i < ring.length; i++) {
@@ -607,12 +702,17 @@ function applyCountryHighlight(country) {
       }
       if (pts3.length >= 3) {
         const geo = new THREE.BufferGeometry().setFromPoints(pts3);
-        const loop = new THREE.LineLoop(geo, lineMat.clone());
+        const coreMat = new THREE.LineBasicMaterial({
+          color: 0xfff8c9,
+          transparent: true,
+          opacity: 0.98,
+          depthTest: true
+        });
+        const loop = new THREE.LineLoop(geo, coreMat);
         loop.renderOrder = 2;
         highlightLinesGroup.add(loop);
       }
     });
-    lineMat.dispose();
   }
 
   // 3. Activate glowing golden pin + pulsing ripple ring + floating flag/name/continent label
@@ -803,28 +903,84 @@ function spawnSparkleBurst(origin) {
 /* ===================================================
    ATMOSPHERE, SATELLITES, STARS & ORBITING FLAGS
    =================================================== */
-function createAtmosphereMesh(radius) {
-  const geo = new THREE.SphereGeometry(radius, 48, 48);
+function createInnerAtmosphereMesh(radius) {
+  const geo = new THREE.SphereGeometry(radius, 72, 54);
   const mat = new THREE.ShaderMaterial({
     uniforms: {
-      glowColor: { value: new THREE.Color("#65C7F2") },
-      rimColor: { value: new THREE.Color("#C7B8FF") }
+      uSunDir: { value: new THREE.Vector3(0.62, 0.42, 0.66).normalize() },
+      uDayColor: { value: new THREE.Color("#7BE0FF") },
+      uTwilightColor: { value: new THREE.Color("#6D8EFF") }
     },
     vertexShader: `
-      varying vec3 vNormal;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
       void main() {
-        vNormal = normalize(normalMatrix * normal);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vWorldPos = worldPos.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
       }
     `,
     fragmentShader: `
+      uniform vec3 uSunDir;
+      uniform vec3 uDayColor;
+      uniform vec3 uTwilightColor;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
+      void main() {
+        vec3 N = normalize(vWorldNormal);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float ndotv = max(dot(N, V), 0.0);
+        float fresnel = pow(1.0 - ndotv, 3.25);
+        float sunWrap = smoothstep(-0.35, 0.68, dot(N, normalize(uSunDir)));
+        vec3 col = mix(uTwilightColor, uDayColor, sunWrap);
+        float alpha = fresnel * mix(0.24, 0.78, sunWrap);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.78));
+      }
+    `,
+    side: THREE.FrontSide,
+    blending: THREE.AdditiveBlending,
+    transparent: true,
+    depthWrite: false
+  });
+  return new THREE.Mesh(geo, mat);
+}
+
+function createAtmosphereMesh(radius) {
+  const geo = new THREE.SphereGeometry(radius, 72, 54);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uSunDir: { value: new THREE.Vector3(0.62, 0.42, 0.66).normalize() },
+      glowColor: { value: new THREE.Color("#62C8FF") },
+      rimColor: { value: new THREE.Color("#9B98FF") }
+    },
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vWorldPos = worldPos.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uSunDir;
       uniform vec3 glowColor;
       uniform vec3 rimColor;
       varying vec3 vNormal;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
       void main() {
-        float fresnel = pow(0.66 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.2);
-        vec3 col = mix(glowColor, rimColor, 0.32);
-        gl_FragColor = vec4(col, clamp(fresnel * 1.15, 0.0, 0.85));
+        vec3 N = normalize(vWorldNormal);
+        float viewFalloff = clamp(0.68 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0, 1.0);
+        float halo = pow(viewFalloff, 4.1);
+        float sunWrap = smoothstep(-0.45, 0.75, dot(N, normalize(uSunDir)));
+        vec3 col = mix(rimColor, glowColor, 0.62 + 0.32 * sunWrap);
+        float alpha = halo * mix(0.32, 1.05, sunWrap);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.76));
       }
     `,
     side: THREE.BackSide,
@@ -1169,7 +1325,7 @@ function handleContextRestored() {
   // Defer one frame so Three.js finishes rebuilding its internal WebGL state first
   requestAnimationFrame(() => {
     if (!renderer || !scene || !camera || webglFailed || contextLost) return;
-    [albedoTexRef, cloudTexRef, dotTexRef, highlightTex].forEach((tex) => {
+    [albedoTexRef, bumpTexRef, roughTexRef, cloudTexRef, dotTexRef, highlightTex].forEach((tex) => {
       if (tex) tex.needsUpdate = true;
     });
     orbitingFlags.forEach((f) => {
@@ -1227,18 +1383,21 @@ function initScene() {
     lastDpr = initDpr;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.05;
+    maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy() || 4, 8);
 
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 60);
     camera.position.set(0, 0.2, 7.6);
 
-    scene.add(new THREE.HemisphereLight(0xdaf4ff, 0x5d4ba0, 1.2));
-    sunLight = new THREE.DirectionalLight(0xfff7e0, 1.65);
-    sunLight.position.set(5.5, 4.2, 6.2);
+    // Three-point Pixar look-dev lighting:
+    // Warm sunlit key + serene twilight hemisphere fill + soft cool-lavender rim backlight
+    scene.add(new THREE.HemisphereLight(0xaee0ff, 0x33397c, 0.94));
+    sunLight = new THREE.DirectionalLight(0xfff5e2, 1.92);
+    sunLight.position.set(5.8, 3.8, 6.2);
     scene.add(sunLight);
-    const rim = new THREE.DirectionalLight(0xb99cff, 0.85);
-    rim.position.set(-6, -1.5, -3);
+    const rim = new THREE.DirectionalLight(0xb2beff, 0.34);
+    rim.position.set(-6.0, 1.2, -5.5);
     scene.add(rim);
 
     dotTexRef = createSoftDotTexture();
@@ -1253,28 +1412,63 @@ function initScene() {
     cloudTexRef = cloudTex;
 
     earthMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(EARTH_RADIUS, 52, 52),
-      new THREE.MeshStandardMaterial({ map: albedoTex, roughness: 0.72, metalness: 0.06 })
+      new THREE.SphereGeometry(EARTH_RADIUS, 96, 72),
+      new THREE.MeshStandardMaterial({
+        map: albedoTex,
+        roughness: 0.78,
+        metalness: 0.0
+      })
     );
     earthMesh.frustumCulled = false;
     earthMesh.renderOrder = 0;
     earthGroup.add(earthMesh);
 
+    // Subtle soft cloud shadow layer right above continents/oceans for genuine floating depth
+    cloudShadowMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(EARTH_RADIUS + 0.016, 64, 48),
+      new THREE.MeshBasicMaterial({
+        map: cloudTex,
+        color: 0x0b214d,
+        transparent: true,
+        opacity: 0.1,
+        depthWrite: false
+      })
+    );
+    cloudShadowMesh.rotation.y = 0.028;
+    cloudShadowMesh.rotation.x = 0.014;
+    cloudShadowMesh.frustumCulled = false;
+    cloudShadowMesh.renderOrder = 0.5;
+    earthGroup.add(cloudShadowMesh);
+
+    // Soft swirling white clouds rotating gently above Earth
     cloudsMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(EARTH_RADIUS + 0.055, 40, 40),
+      new THREE.SphereGeometry(EARTH_RADIUS + 0.048, 72, 54),
       new THREE.MeshStandardMaterial({
         map: cloudTex,
         transparent: true,
-        opacity: 0.56,
+        opacity: 0.52,
         depthWrite: false,
-        roughness: 0.9
+        roughness: 0.96,
+        metalness: 0.0
       })
     );
     cloudsMesh.frustumCulled = false;
     cloudsMesh.renderOrder = 3;
     earthGroup.add(cloudsMesh);
 
-    earthGroup.add(createAtmosphereMesh(2.5));
+    // Dual-layer Rayleigh atmospheric scattering: delicate inner horizon sheen + velvety outer halo
+    innerAtmoMesh = createInnerAtmosphereMesh(EARTH_RADIUS + 0.012);
+    innerAtmoMesh.renderOrder = 3.5;
+    earthGroup.add(innerAtmoMesh);
+
+    outerAtmoMesh = createAtmosphereMesh(2.50);
+    outerAtmoMesh.renderOrder = 0;
+    earthGroup.add(outerAtmoMesh);
+
+    // Upgrade seamlessly to offline 2K Pixar PBR maps (albedo + bump + ocean roughness + swirling clouds)
+    loadHighResEarthTextures(() => {
+      if (isActive) renderNow();
+    });
 
     // Atlas interactive layers
     initHighlightLayer();
@@ -1913,14 +2107,32 @@ function tick(now) {
     earthGroup.quaternion.copy(getTargetQuatForLatLon(20, 45));
   }
 
-  // Cloud drift
+  // Cloud drift (clouds + subtle matching floating shadow layer)
   if (!reducedMotion() && cloudsMesh) {
-    cloudsMesh.rotation.y += dt * 0.045;
+    cloudsMesh.rotation.y += dt * 0.032;
+    if (cloudShadowMesh) {
+      cloudShadowMesh.rotation.y = cloudsMesh.rotation.y + 0.028;
+    }
     if (starPoints) starPoints.rotation.y = Math.sin(animTime * 0.08) * 0.04;
     if (dustPoints) {
       dustPoints.rotation.y += dt * 0.02;
       dustPoints.position.y = Math.sin(animTime * 0.35) * 0.16;
     }
+  }
+
+  // Keep atmosphere sun-scattering aligned with key sunlight + subtle breathing country glow
+  if (sunLight) {
+    tmpSunDir.copy(sunLight.position).normalize();
+    if (innerAtmoMesh && innerAtmoMesh.material.uniforms.uSunDir) {
+      innerAtmoMesh.material.uniforms.uSunDir.value.copy(tmpSunDir);
+    }
+    if (outerAtmoMesh && outerAtmoMesh.material.uniforms.uSunDir) {
+      outerAtmoMesh.material.uniforms.uSunDir.value.copy(tmpSunDir);
+    }
+  }
+  if (sceneMode === "explore" && selectedCountryId && highlightOverlayMesh && highlightOverlayMesh.material) {
+    const pulseOp = reducedMotion() ? 0.95 : 0.86 + Math.sin(animTime * 3.0) * 0.14;
+    highlightOverlayMesh.material.opacity = pulseOp;
   }
 
   // Pulse markers & active pin ripple
@@ -1983,7 +2195,7 @@ function tick(now) {
     camera.lookAt(0, 0, -0.2);
 
     if (sunLight) {
-      sunLight.position.set(5.5 + px * 3.0, 4.2 + py * 2.4, 6.2);
+      sunLight.position.set(5.8 + px * 3.0, 3.8 + py * 2.4, 6.2);
     }
     if (starPoints) {
       starPoints.position.set(-px * 0.35, -py * 0.22, 0);
@@ -2085,7 +2297,7 @@ function setSceneMode(mode, opts = {}) {
   if (valid !== "welcome") {
     if (welcomeTitleEl) welcomeTitleEl.style.transform = "";
     if (welcomeActionEl) welcomeActionEl.style.transform = "";
-    if (sunLight) sunLight.position.set(5.5, 4.2, 6.2);
+    if (sunLight) sunLight.position.set(5.8, 3.8, 6.2);
     if (starPoints) starPoints.position.set(0, 0, 0);
     if (distantPlanetsGroup) distantPlanetsGroup.position.set(0, 0, 0);
     if (dustPoints) dustPoints.position.x = 0;
@@ -2148,6 +2360,15 @@ function dispose() {
   if (burstPoints && burstPoints.material && burstPoints.material.map) {
     burstPoints.material.map.dispose();
   }
+  [albedoTexRef, bumpTexRef, roughTexRef, cloudTexRef, dotTexRef, highlightTex].forEach((tex) => {
+    if (tex && typeof tex.dispose === "function") tex.dispose();
+  });
+  albedoTexRef = null;
+  bumpTexRef = null;
+  roughTexRef = null;
+  cloudTexRef = null;
+  dotTexRef = null;
+  highlightTex = null;
   if (renderer) {
     renderer.dispose();
     renderer = null;
