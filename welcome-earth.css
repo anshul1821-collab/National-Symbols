@@ -184,8 +184,8 @@ body.is-welcome-space .screen-welcome {
 
 /* Golden floating Junior Explorer pill above title */
 body.is-welcome-space .welcome-eyebrow {
-  margin-bottom: 16px;
-  padding: 7px 16px;
+  margin-bottom: 18px;
+  padding: 8px 20px;
   border-radius: 999px;
   background: linear-gradient(180deg, #fff3be 0%, #ffd369 100%);
   border: 1.5px solid rgba(255, 246, 206, 0.96);
@@ -195,7 +195,7 @@ body.is-welcome-space .welcome-eyebrow {
     0 0 18px rgba(255, 210, 102, 0.34),
     inset 0 1.5px 0 rgba(255, 255, 255, 0.9);
   color: #543400;
-  font-size: 0.84rem;
+  font-size: clamp(0.88rem, 0.98vw, 1.04rem);
   font-weight: 700;
   letter-spacing: 0.03em;
 }
@@ -207,9 +207,9 @@ body.is-welcome-space .welcome-title {
   flex-direction: column;
   align-items: flex-start;
   font-family: var(--font-display, "Fredoka", sans-serif);
-  font-size: clamp(2.35rem, 4.35vw, 3.65rem);
+  font-size: clamp(2.65rem, 4.45vw, 4.55rem);
   font-weight: 700;
-  line-height: 1.02;
+  line-height: 1.03;
   letter-spacing: 0.01em;
   color: #ffffff;
   text-shadow:
@@ -227,12 +227,12 @@ body.is-welcome-space .welcome-title .title-keep {
 }
 
 body.is-welcome-space .welcome-subtitle {
-  margin: 18px 0 0;
-  max-width: 470px;
+  margin: 20px 0 0;
+  max-width: 580px;
   font-family: var(--font-body, "Nunito", sans-serif);
-  font-size: clamp(1.04rem, 1.85vw, 1.28rem);
+  font-size: clamp(1.16rem, 1.62vw, 1.5rem);
   font-weight: 800;
-  line-height: 1.38;
+  line-height: 1.36;
   color: #dff3ff;
   text-shadow: 0 3px 14px rgba(5, 14, 42, 0.82);
 }
@@ -243,7 +243,7 @@ body.is-welcome-space .welcome-actions {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 14px;
+  gap: 16px;
   margin: 0;
 }
 
@@ -253,8 +253,8 @@ body.is-welcome-space .welcome-actions {
 }
 
 body.is-welcome-space #btn-start-explore {
-  padding: 17px 32px;
-  font-size: 1.15rem;
+  padding: 18px 36px;
+  font-size: clamp(1.12rem, 1.32vw, 1.36rem);
   color: #ffffff;
   text-shadow: 0 2px 3px rgba(8, 52, 92, 0.45);
   background: linear-gradient(180deg, #74deff 0%, #2eb4ee 54%, #1082c7 100%);
@@ -285,8 +285,8 @@ body.is-welcome-space #btn-start-explore:active {
 }
 
 body.is-welcome-space #btn-how-to-play {
-  padding: 16px 26px;
-  font-size: 1.04rem;
+  padding: 17px 30px;
+  font-size: clamp(1.04rem, 1.22vw, 1.24rem);
   color: #4a2d00;
   background: linear-gradient(180deg, #ffeb9f 0%, #ffd166 56%, #efa922 100%);
   border: 2px solid rgba(255, 248, 214, 0.96);
@@ -319,10 +319,10 @@ body.is-welcome-space #btn-how-to-play:active {
 body.is-welcome-space .welcome-motto {
   margin: 0;
   font-family: var(--font-display, "Fredoka", sans-serif);
-  font-size: clamp(0.94rem, 1.45vw, 1.08rem);
+  font-size: clamp(1.04rem, 1.3vw, 1.28rem);
   font-weight: 600;
   letter-spacing: 0.015em;
-  color: rgba(235, 246, 255, 0.92);
+  color: rgba(235, 246, 255, 0.94);
   text-shadow: 0 2px 12px rgba(5, 15, 44, 0.85);
 }
 
@@ -381,7 +381,7 @@ body.is-welcome-space .we-nameplate {
   }
 
   body.is-welcome-space .welcome-title {
-    font-size: clamp(2.1rem, 3.9vw, 3.15rem);
+    font-size: clamp(2.35rem, 4.1vw, 3.45rem);
   }
 }
 
@@ -392,12 +392,12 @@ body.is-welcome-space .we-nameplate {
   }
 
   body.is-welcome-space .welcome-title {
-    font-size: clamp(2.0rem, 3.95vw, 3.05rem);
+    font-size: clamp(2.25rem, 4.15vw, 3.35rem);
   }
 
   body.is-welcome-space .welcome-subtitle {
-    margin-top: 10px;
-    font-size: 1rem;
+    margin-top: 12px;
+    font-size: 1.12rem;
   }
 }
 
