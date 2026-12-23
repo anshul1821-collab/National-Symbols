@@ -1149,6 +1149,68 @@ img {
   object-fit: contain;
 }
 
+/* Real-life wildlife photography frames (consistent 4:3, clean cover crop, gentle hover zoom) */
+.symbol-art-circle.is-photo {
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 2.5px solid #e6edf5;
+  box-shadow: 0 8px 18px rgba(18, 40, 82, 0.14);
+}
+
+.symbol-art-circle.is-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.symbol-card:hover .symbol-art-circle.is-photo img {
+  transform: scale(1.06);
+}
+
+.symbol-sci-name {
+  display: block;
+  margin: -4px 0 6px;
+  font-size: 0.78rem;
+  font-style: italic;
+  font-weight: 700;
+  color: #5b6d82;
+}
+
+.symbol-short-fact {
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: #f0f9ff;
+  border: 1.5px solid #cde9fb;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #1c4e70;
+}
+
+.symbol-photo-credit {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #6b7b8f;
+  text-decoration: none;
+  opacity: 0.85;
+}
+
+.symbol-photo-credit:hover {
+  color: var(--blue-dark);
+  text-decoration: underline;
+  opacity: 1;
+}
+
 .symbol-art-empty {
   background: #f6f3ed;
   border-style: dashed;
@@ -1523,6 +1585,28 @@ img {
   mix-blend-mode: normal;
 }
 
+.match-pic-thumb.is-photo {
+  width: 148px;
+  height: 111px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2.5px solid rgba(52, 64, 84, 0.1);
+  box-shadow: 0 6px 14px rgba(18, 40, 82, 0.14);
+}
+
+.match-pic-thumb.is-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  mix-blend-mode: normal;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.match-pic-card:hover:not(:disabled) .match-pic-thumb.is-photo img {
+  transform: scale(1.06);
+}
+
 .match-pic-name {
   font-family: var(--font-display);
   font-size: 0.96rem;
@@ -1687,6 +1771,37 @@ img {
   border: 2px solid rgba(52, 64, 84, 0.1);
   box-shadow: 0 6px 14px rgba(52, 64, 84, 0.12);
   mix-blend-mode: normal;
+}
+
+.quiz-visual-frame.is-photo {
+  width: min(320px, 84vw);
+  padding: 10px;
+}
+
+.quiz-visual-frame.is-photo img {
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: center 25%;
+  border-radius: 18px;
+  border: 2px solid rgba(52, 64, 84, 0.08);
+  box-shadow: 0 8px 20px rgba(18, 40, 82, 0.16);
+  mix-blend-mode: normal;
+  transition: transform 0.28s ease;
+}
+
+.quiz-visual-frame.is-photo:hover img {
+  transform: scale(1.03);
+}
+
+.quiz-visual-sci {
+  margin-top: -2px;
+  font-size: 0.78rem;
+  font-style: italic;
+  font-weight: 700;
+  color: #5b6d82;
 }
 
 .quiz-visual-caption {
@@ -2272,6 +2387,12 @@ img {
   .match-pic-thumb.is-flag {
     width: 104px;
     height: 70px;
+  }
+
+  .match-pic-thumb.is-photo {
+    width: 112px;
+    height: 84px;
+    border-radius: 13px;
   }
 
   .welcome-card {

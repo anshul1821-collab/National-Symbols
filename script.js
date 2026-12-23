@@ -661,21 +661,72 @@
     });
   }
 
-  function buildSymbolCardHtml(typeLabel, emojiFallback, symbol) {
+  function getSymbolMedia(countryId, prop, sym) {
+    if (!sym || sym.status === "none") return null;
+    const entry = (window.SYMBOL_PHOTOS || {})[`${countryId}-${prop}`];
+    if (entry && entry.photo) {
+      return {
+        src: entry.photo,
+        fallback: entry.fallback || sym.image,
+        alt: entry.alt || sym.name,
+        scientificName: entry.scientificName || "",
+        shortFact: entry.shortFact || "",
+        credit: entry.credit || "",
+        license: entry.license || "",
+        sourceUrl: entry.sourceUrl || ""
+      };
+    }
+    return {
+      src: sym.image,
+      fallback: sym.image,
+      alt: sym.name,
+      scientificName: "",
+      shortFact: "",
+      credit: "",
+      license: "",
+      sourceUrl: ""
+    };
+  }
+
+  function buildSymbolCardHtml(typeLabel, emojiFallback, symbol, countryId, prop, countryName) {
     const isNone = !symbol || symbol.status === "none";
+    const media = isNone ? null : getSymbolMedia(countryId, prop, symbol);
     const artHtml = isNone
       ? `<div class="symbol-art-circle symbol-art-empty" aria-hidden="true">${emojiFallback}</div>`
-      : `<div class="symbol-art-circle">
-           <img src="${symbol.image}" alt="${escapeHtml(symbol.name)}" />
+      : `<div class="symbol-art-circle is-photo">
+           <img
+             src="${escapeHtml(media.src)}"
+             data-fb="${escapeHtml(media.fallback)}"
+             alt="${escapeHtml(media.alt)}"
+             loading="lazy"
+             decoding="async"
+             onerror="if(this.dataset.fb && this.getAttribute('src')!==this.dataset.fb){this.src=this.dataset.fb;}"
+           />
          </div>`;
+    const typeText = countryName ? `${typeLabel} · ${countryName}` : typeLabel;
+    const sciHtml =
+      media && media.scientificName
+        ? `<span class="symbol-sci-name">${escapeHtml(media.scientificName)}</span>`
+        : "";
+    const factHtml =
+      media && media.shortFact
+        ? `<p class="symbol-short-fact">💡 ${escapeHtml(media.shortFact)}</p>`
+        : "";
+    const creditHtml =
+      media && media.credit && media.sourceUrl
+        ? `<a class="symbol-photo-credit" href="${escapeHtml(media.sourceUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(media.credit)} (${escapeHtml(media.license)})">📷 ${escapeHtml(media.license)}</a>`
+        : "";
 
     return `
       <div class="symbol-card">
-        <span class="symbol-card-type">${escapeHtml(typeLabel)}</span>
+        <span class="symbol-card-type">${escapeHtml(typeText)}</span>
         ${artHtml}
         <h4 class="symbol-name">${escapeHtml(isNone ? "Not officially designated" : symbol.name)}</h4>
+        ${sciHtml}
         ${getStatusPillHtml(symbol)}
         <p class="symbol-desc">${escapeHtml(symbol.description)}</p>
+        ${factHtml}
+        ${creditHtml}
       </div>
     `;
   }
@@ -722,9 +773,9 @@
       </div>
 
       <div class="detail-symbols-grid">
-        ${buildSymbolCardHtml("🐾 Animal", "🐾", country.animal)}
-        ${buildSymbolCardHtml("🦜 Bird", "🪶", country.bird)}
-        ${buildSymbolCardHtml("🌸 Flower", "🌿", country.flower)}
+        ${buildSymbolCardHtml("🐾 Animal", "🐾", country.animal, country.id, "animal", country.name)}
+        ${buildSymbolCardHtml("🦜 Bird", "🪶", country.bird, country.id, "bird", country.name)}
+        ${buildSymbolCardHtml("🌸 Flower", "🌿", country.flower, country.id, "flower", country.name)}
       </div>
 
       <div class="facts-card">
@@ -822,7 +873,13 @@
         const sym = c[cat.prop];
         const isMatched = matchState.matchedIds.has(c.id);
         const isSelected = matchState.selectedPicId === c.id;
-        // For flags, never reveal flag name (e.g. "Indian Tricolour") before matching!
+        // For flags, keep crisp SVG flags and never reveal flag name before matching!
+        const media = cat.isFlag ? null : getSymbolMedia(c.id, cat.prop, sym);
+        const imgSrc = cat.isFlag ? sym.image : media.src;
+        const imgFb = cat.isFlag ? sym.image : media.fallback;
+        const imgAlt = isMatched
+          ? (media ? media.alt : sym.name)
+          : `${cat.shortTitle} photograph`;
         const label =
           cat.hideSymbolNameBeforeMatch && !isMatched ? `Mystery Flag` : sym.name;
         const statusHtml = cat.isFlag ? "" : getStatusPillHtml(sym);
@@ -835,8 +892,15 @@
             aria-pressed="${isSelected}"
           >
             ${isMatched ? `<span class="match-check-badge" aria-hidden="true">✓</span>` : ""}
-            <div class="match-pic-thumb ${cat.isFlag ? "is-flag" : ""}">
-              <img src="${sym.image}" alt="${escapeHtml(isMatched ? sym.name : cat.shortTitle + " picture")}" />
+            <div class="match-pic-thumb ${cat.isFlag ? "is-flag" : "is-photo"}">
+              <img
+                src="${escapeHtml(imgSrc)}"
+                data-fb="${escapeHtml(imgFb)}"
+                alt="${escapeHtml(imgAlt)}"
+                loading="lazy"
+                decoding="async"
+                onerror="if(this.dataset.fb && this.getAttribute('src')!==this.dataset.fb){this.src=this.dataset.fb;}"
+              />
             </div>
             <span class="match-pic-name">${escapeHtml(label)}</span>
             ${statusHtml}
@@ -1009,13 +1073,17 @@
       flower: { label: "Flower", isFlag: false }
     };
     const t = typeMap[prop];
+    const media = prop === "flag" ? null : getSymbolMedia(country.id, prop, sym);
     const caption = prop === "flag" ? "" : sym.name;
     const statusText = sym.statusLabel || (STATUS_META[sym.status] ? STATUS_META[sym.status].label : "");
     return {
       key: `${country.id}-${prop}`,
       categoryLabel: t.label,
       isFlag: t.isFlag,
-      image: sym.image,
+      isPhoto: !t.isFlag,
+      image: media ? media.src : sym.image,
+      fallbackImage: media ? media.fallback : sym.image,
+      scientificName: media ? media.scientificName : "",
       caption,
       statusSymbol: sym,
       question: "Which country does this symbol belong to?",
@@ -1194,10 +1262,22 @@
     }
 
     const visual = $(`${p}-visual`);
-    visual.className = `quiz-visual-frame ${q.isFlag ? "is-flag" : ""}`;
+    visual.className = `quiz-visual-frame ${q.isFlag ? "is-flag" : q.isPhoto ? "is-photo" : ""}`;
+    const fbAttr = q.fallbackImage ? ` data-fb="${escapeHtml(q.fallbackImage)}"` : "";
+    const sciSpan =
+      q.isPhoto && q.scientificName
+        ? `<span class="quiz-visual-sci">${escapeHtml(q.scientificName)}</span>`
+        : "";
     visual.innerHTML = `
-      <img src="${q.image}" alt="${escapeHtml(q.caption || q.categoryLabel + " clue")}" />
+      <img
+        src="${escapeHtml(q.image)}"${fbAttr}
+        alt="${escapeHtml(q.caption || q.categoryLabel + " clue")}"
+        loading="lazy"
+        decoding="async"
+        onerror="if(this.dataset.fb && this.getAttribute('src')!==this.dataset.fb){this.src=this.dataset.fb;}"
+      />
       ${q.caption ? `<span class="quiz-visual-caption">${escapeHtml(q.caption)}</span>` : ""}
+      ${sciSpan}
     `;
 
     $(`${p}-question-text`).textContent = q.question;
