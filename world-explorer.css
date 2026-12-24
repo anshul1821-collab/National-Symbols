@@ -342,9 +342,9 @@
   cursor: pointer;
 }
 
-/* Keep Exploro in its own clean side lane so it never covers game cards or Match buttons on desktop */
+/* Keep Exploro in its own clean side lane so it never covers game cards or quiz/Match buttons on desktop */
 @media (min-width: 1120px) {
-  .app-main {
+  body:not(.is-quiz-screen) .app-main {
     padding-bottom: 120px;
   }
 }
@@ -369,8 +369,15 @@
   }
 }
 
+@media (min-width: 1000px) and (max-height: 800px) and (max-width: 1580px) {
+  body.is-quiz-screen:not(.is-welcome-space):not(.is-atlas-detail) .screen-quiz {
+    padding-right: 214px;
+    max-width: 1200px;
+  }
+}
+
 @media (max-width: 1119px) {
-  .app-main {
+  body:not(.is-quiz-screen) .app-main {
     padding-bottom: 130px;
   }
 }

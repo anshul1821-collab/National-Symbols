@@ -448,7 +448,6 @@
       <div class="game-top-bar">
         <div class="game-title-block">
           <h2 class="game-heading">🚩 Guess the Country</h2>
-          <p class="game-instruction">Which country does this symbol belong to?</p>
         </div>
         <div class="game-bar-actions">
           <button id="btn-guess-restart" class="btn btn-sunny btn-sm" type="button">↻ Restart</button>
@@ -464,23 +463,27 @@
       </div>
 
       <div id="guess-stage" class="quiz-stage-card">
-        <div class="quiz-badge-row">
-          <span id="guess-category-pill" class="quiz-cat-pill">Flag</span>
-          <span id="guess-status-pill" class="status-pill badge-official">✓ Official</span>
+        <div class="quiz-media-pane">
+          <div class="quiz-badge-row">
+            <span id="guess-category-pill" class="quiz-cat-pill">Flag</span>
+            <span id="guess-status-pill" class="status-pill badge-official">✓ Official</span>
+          </div>
+
+          <div id="guess-visual" class="quiz-visual-frame"></div>
         </div>
 
-        <div id="guess-visual" class="quiz-visual-frame"></div>
+        <div class="quiz-body-pane">
+          <h3 id="guess-question-text" class="quiz-question">Which country does this symbol belong to?</h3>
 
-        <h3 id="guess-question-text" class="quiz-question">Which country does this symbol belong to?</h3>
+          <div id="guess-options" class="quiz-options-grid"></div>
 
-        <div id="guess-options" class="quiz-options-grid"></div>
+          <div id="guess-feedback" class="quiz-feedback" role="status" aria-live="polite" hidden></div>
 
-        <div id="guess-feedback" class="quiz-feedback" role="status" aria-live="polite" hidden></div>
-
-        <div class="quiz-next-wrap">
-          <button id="btn-guess-next" class="btn btn-primary btn-lg" type="button" hidden>
-            Next Question →
-          </button>
+          <div class="quiz-next-wrap">
+            <button id="btn-guess-next" class="btn btn-primary btn-lg" type="button" hidden>
+              Next Question →
+            </button>
+          </div>
         </div>
       </div>
 
@@ -510,23 +513,27 @@
       </div>
 
       <div id="challenge-stage" class="quiz-stage-card">
-        <div class="quiz-badge-row">
-          <span id="challenge-category-pill" class="quiz-cat-pill">Capital</span>
-          <span id="challenge-status-pill" class="status-pill badge-official" hidden>✓ Official</span>
+        <div class="quiz-media-pane">
+          <div class="quiz-badge-row">
+            <span id="challenge-category-pill" class="quiz-cat-pill">Capital</span>
+            <span id="challenge-status-pill" class="status-pill badge-official" hidden>✓ Official</span>
+          </div>
+
+          <div id="challenge-visual" class="quiz-visual-frame"></div>
         </div>
 
-        <div id="challenge-visual" class="quiz-visual-frame"></div>
+        <div class="quiz-body-pane">
+          <h3 id="challenge-question-text" class="quiz-question">Question loading…</h3>
 
-        <h3 id="challenge-question-text" class="quiz-question">Question loading…</h3>
+          <div id="challenge-options" class="quiz-options-grid"></div>
 
-        <div id="challenge-options" class="quiz-options-grid"></div>
+          <div id="challenge-feedback" class="quiz-feedback" role="status" aria-live="polite" hidden></div>
 
-        <div id="challenge-feedback" class="quiz-feedback" role="status" aria-live="polite" hidden></div>
-
-        <div class="quiz-next-wrap">
-          <button id="btn-challenge-next" class="btn btn-primary btn-lg" type="button" hidden>
-            Next Question →
-          </button>
+          <div class="quiz-next-wrap">
+            <button id="btn-challenge-next" class="btn btn-primary btn-lg" type="button" hidden>
+              Next Question →
+            </button>
+          </div>
         </div>
       </div>
 

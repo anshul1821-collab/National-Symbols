@@ -528,6 +528,7 @@
     });
 
     currentScreen = name;
+    document.body.classList.toggle("is-quiz-screen", name === "guess" || name === "challenge");
     const header = $("app-header");
     header.hidden = name === "welcome";
 
@@ -1306,10 +1307,13 @@
     const visual = $(`${p}-visual`);
     visual.className = `quiz-visual-frame ${q.isFlag ? "is-flag" : q.isPhoto ? "is-photo" : ""}`;
     const fbAttr = q.fallbackImage ? ` data-fb="${escapeHtml(q.fallbackImage)}"` : "";
-    const sciSpan =
-      q.isPhoto && q.scientificName
-        ? `<span class="quiz-visual-sci">${escapeHtml(q.scientificName)}</span>`
-        : "";
+    const showSci =
+      q.isPhoto &&
+      q.scientificName &&
+      (!q.caption || q.scientificName.trim().toLowerCase() !== q.caption.trim().toLowerCase());
+    const sciSpan = showSci
+      ? `<span class="quiz-visual-sci">${escapeHtml(q.scientificName)}</span>`
+      : "";
     visual.innerHTML = `
       <img
         src="${escapeHtml(q.image)}"${fbAttr}
