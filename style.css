@@ -1712,32 +1712,33 @@ img {
 
 /* ===================================================
    5 & 6. QUIZZES (GUESS & WORLD CHALLENGE)
-   Height-aware shared layout so header, progress, card,
-   feedback, and Next Question fit without scrolling at 100% zoom.
+   Shared centered container, symmetrical desktop two-column
+   card, height-aware sizing — fits cleanly without scrolling.
    =================================================== */
 .screen-quiz .game-top-bar {
-  margin-bottom: clamp(6px, 1.2dvh, 12px);
+  margin-bottom: clamp(8px, 1.3dvh, 14px);
 }
 
 .screen-quiz .game-heading {
-  font-size: clamp(1.32rem, 2.8dvh, 1.85rem);
+  font-size: clamp(1.38rem, 3.1dvh, 2.15rem);
   margin-bottom: 1px;
 }
 
 .screen-quiz .game-instruction {
-  font-size: clamp(0.84rem, 1.4dvh, 0.94rem);
+  font-size: clamp(0.84rem, 1.45dvh, 0.96rem);
   line-height: 1.25;
 }
 
 .screen-quiz .progress-hud {
-  padding: clamp(7px, 1.1dvh, 11px) 14px;
-  margin-bottom: clamp(8px, 1.4dvh, 14px);
+  padding: clamp(8px, 1.2dvh, 13px) clamp(14px, 1.4vw, 20px);
+  margin-bottom: clamp(10px, 1.6dvh, 16px);
 }
 
 .quiz-stage-card {
-  max-width: 780px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
-  padding: clamp(14px, 2.2dvh, 24px) clamp(16px, 2vw, 26px);
+  padding: clamp(18px, 2.8dvh, 32px);
   border-radius: 32px;
   background: var(--white);
   border: 3px solid var(--border-soft);
@@ -1760,18 +1761,20 @@ img {
 }
 
 .quiz-cat-pill {
-  padding: 4px 13px;
+  padding: clamp(4px, 0.7dvh, 7px) clamp(12px, 1.1vw, 17px);
   border-radius: var(--radius-pill);
   background: var(--lavender-soft);
   border: 2px solid var(--lavender);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 0.84rem;
+  font-size: clamp(0.82rem, 1.45dvh, 0.98rem);
   color: #52366a;
 }
 
 .quiz-badge-row .status-pill {
   margin-bottom: 0;
+  font-size: clamp(0.76rem, 1.35dvh, 0.92rem);
+  padding: clamp(4px, 0.65dvh, 7px) clamp(10px, 1vw, 15px);
 }
 
 .quiz-visual-frame {
@@ -1779,19 +1782,19 @@ img {
   max-width: 100%;
   min-height: 0;
   margin: 0 auto clamp(8px, 1.4dvh, 14px);
-  padding: clamp(8px, 1.2dvh, 12px);
-  border-radius: 24px;
+  padding: clamp(10px, 1.4dvh, 16px);
+  border-radius: 26px;
   background: #fffcf5;
   border: 3px solid #f0e8d8;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: clamp(5px, 0.8dvh, 9px);
 }
 
 .quiz-visual-frame img {
-  height: clamp(100px, 18vh, 170px);
+  height: clamp(120px, 22vh, 200px);
   width: auto;
   max-width: 100%;
   object-fit: contain;
@@ -1799,27 +1802,27 @@ img {
 }
 
 .quiz-visual-frame.is-flag img {
-  height: clamp(92px, 16vh, 152px);
+  height: clamp(108px, 20vh, 185px);
   width: auto;
   max-width: 100%;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 2px solid rgba(52, 64, 84, 0.1);
   box-shadow: 0 6px 14px rgba(52, 64, 84, 0.12);
   mix-blend-mode: normal;
 }
 
 .quiz-visual-frame.is-photo {
-  padding: clamp(7px, 1.1dvh, 10px);
+  padding: clamp(8px, 1.2dvh, 14px);
 }
 
 .quiz-visual-frame.is-photo img {
-  height: clamp(100px, 18vh, 170px);
+  height: clamp(120px, 22vh, 200px);
   width: auto;
   max-width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
   object-position: center 25%;
-  border-radius: 16px;
+  border-radius: 18px;
   border: 2px solid rgba(52, 64, 84, 0.08);
   box-shadow: 0 8px 20px rgba(18, 40, 82, 0.16);
   mix-blend-mode: normal;
@@ -1831,8 +1834,8 @@ img {
 }
 
 .quiz-visual-sci {
-  margin-top: -1px;
-  font-size: 0.76rem;
+  margin-top: -2px;
+  font-size: clamp(0.76rem, 1.35dvh, 0.94rem);
   font-style: italic;
   font-weight: 700;
   line-height: 1.2;
@@ -1842,15 +1845,15 @@ img {
 .quiz-visual-caption {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(0.88rem, 1.55dvh, 0.98rem);
+  font-size: clamp(0.92rem, 1.8dvh, 1.22rem);
   line-height: 1.2;
   color: var(--ink-soft);
 }
 
 .quiz-question {
-  margin: 0 0 clamp(10px, 1.6dvh, 16px);
+  margin: 0 0 clamp(10px, 1.9dvh, 24px);
   font-family: var(--font-display);
-  font-size: clamp(1.08rem, 2.2dvh, 1.48rem);
+  font-size: clamp(1.12rem, 2.7dvh, 1.95rem);
   font-weight: 700;
   color: var(--ink);
   line-height: 1.22;
@@ -1859,18 +1862,18 @@ img {
 .quiz-options-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: clamp(8px, 1.3dvh, 12px);
+  gap: clamp(8px, 1.5dvh, 16px);
 }
 
 .quiz-option {
-  padding: clamp(8px, 1.2dvh, 12px) 14px;
-  min-height: clamp(44px, 6.2dvh, 56px);
+  padding: clamp(8px, 1.3dvh, 16px) clamp(12px, 1.3vw, 20px);
+  min-height: clamp(50px, 7.8dvh, 84px);
   border-radius: var(--radius-lg);
   background: var(--cream);
   border: 3px solid var(--border-soft);
-  box-shadow: 0 4px 0 #dfd6c5;
+  box-shadow: 0 5px 0 #dfd6c5;
   font-family: var(--font-display);
-  font-size: clamp(0.95rem, 1.8dvh, 1.08rem);
+  font-size: clamp(0.96rem, 2dvh, 1.28rem);
   font-weight: 700;
   line-height: 1.2;
   color: var(--ink);
@@ -1881,7 +1884,7 @@ img {
   transform: translateY(-2px);
   background: var(--blue-soft);
   border-color: var(--blue);
-  box-shadow: 0 5px 0 var(--blue-dark);
+  box-shadow: 0 6px 0 var(--blue-dark);
 }
 
 .quiz-option:disabled {
@@ -1892,7 +1895,7 @@ img {
   background: var(--success-soft);
   border-color: var(--success);
   color: #12613d;
-  box-shadow: 0 4px 0 var(--success-dark);
+  box-shadow: 0 5px 0 var(--success-dark);
   animation: popBounce 0.4s ease;
 }
 
@@ -1900,7 +1903,7 @@ img {
   background: var(--coral-soft);
   border-color: var(--coral-dark);
   color: #7c221b;
-  box-shadow: 0 4px 0 var(--coral-dark);
+  box-shadow: 0 5px 0 var(--coral-dark);
   animation: gentleShake 0.4s ease;
 }
 
@@ -1909,19 +1912,19 @@ img {
 }
 
 .quiz-feedback {
-  margin-top: clamp(8px, 1.3dvh, 14px);
-  padding: clamp(8px, 1.2dvh, 11px) 14px;
+  margin-top: clamp(10px, 1.6dvh, 18px);
+  padding: clamp(9px, 1.35dvh, 14px) clamp(12px, 1.3vw, 18px);
   border-radius: var(--radius-md);
   font-weight: 700;
-  font-size: clamp(0.84rem, 1.45dvh, 0.94rem);
-  line-height: 1.34;
+  font-size: clamp(0.84rem, 1.55dvh, 1.02rem);
+  line-height: 1.36;
   text-align: left;
 }
 
 .quiz-feedback strong {
   display: block;
   font-family: var(--font-display);
-  font-size: clamp(0.92rem, 1.6dvh, 1.02rem);
+  font-size: clamp(0.92rem, 1.7dvh, 1.12rem);
   line-height: 1.22;
   margin-bottom: 2px;
 }
@@ -1939,51 +1942,56 @@ img {
 }
 
 .quiz-next-wrap {
-  margin-top: clamp(8px, 1.4dvh, 14px);
+  margin-top: clamp(10px, 1.6dvh, 18px);
+  display: flex;
+  justify-content: center;
 }
 
 .quiz-next-wrap .btn-lg {
-  padding: clamp(9px, 1.4dvh, 12px) 24px;
-  font-size: clamp(0.96rem, 1.65dvh, 1.06rem);
-  min-height: 44px;
+  padding: clamp(9px, 1.5dvh, 14px) clamp(24px, 2.2vw, 34px);
+  font-size: clamp(0.96rem, 1.75dvh, 1.14rem);
+  min-height: 46px;
 }
 
-/* Remove excess bottom padding on desktop quiz views so everything sits cleanly inside the viewport */
-@media (min-width: 821px) {
+/* Desktop shared centered container — header, title, progress bar, and card share identical edges! */
+@media (min-width: 1000px) {
   body.is-quiz-screen .app-header {
-    padding: clamp(6px, 1dvh, 10px) 16px clamp(4px, 0.7dvh, 7px);
+    padding: clamp(8px, 1.2dvh, 14px) 0 clamp(6px, 0.9dvh, 10px);
+  }
+
+  body.is-quiz-screen .header-inner {
+    width: min(1400px, 92vw);
+    max-width: none;
+    margin-inline: auto;
   }
 
   body.is-quiz-screen .app-main {
-    padding: clamp(8px, 1.5dvh, 16px) 16px clamp(12px, 1.8dvh, 22px);
-  }
-}
-
-/* Short wide screens (e.g. 1536×730, 1440×780, 1366×650):
-   Clean two-column quiz card — image left, question/options/feedback/Next right! */
-@media (min-width: 1000px) and (max-height: 800px) {
-  body.is-quiz-screen .app-header {
-    padding: 6px 16px 5px;
-  }
-
-  body.is-quiz-screen .app-main {
-    max-width: 1220px;
-    padding: clamp(8px, 1.4dvh, 14px) 16px clamp(10px, 1.4dvh, 16px);
+    width: min(1400px, 92vw);
+    max-width: none;
+    margin-inline: auto;
+    padding: clamp(10px, 1.8dvh, 22px) 0 clamp(14px, 2.2dvh, 28px);
+    min-height: calc(100dvh - 70px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 
   body.is-quiz-screen .screen-quiz {
-    max-width: 1040px;
-    margin: 0 auto;
+    width: 100%;
+    margin-inline: auto;
+    padding-right: 0;
+    animation: quizFade 0.24s ease both;
   }
 
+  /* Symmetrical two-column desktop card: 40% image / 60% question, equal padding, vertically centered */
   .quiz-stage-card {
-    max-width: 100%;
     display: grid;
-    grid-template-columns: minmax(250px, 37%) minmax(0, 1fr);
-    gap: clamp(16px, 2.2vw, 28px);
+    grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+    gap: clamp(20px, 2.6vw, 40px);
     align-items: center;
-    padding: clamp(14px, 2.4dvh, 22px) clamp(18px, 2.4vw, 26px);
-    text-align: left;
+    padding: clamp(18px, 3dvh, 36px);
+    min-height: clamp(340px, 62dvh, 660px);
+    text-align: center;
   }
 
   .quiz-media-pane {
@@ -1993,45 +2001,85 @@ img {
     justify-content: center;
   }
 
+  .quiz-body-pane {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    text-align: center;
+  }
+
   .quiz-visual-frame {
     margin-bottom: 0;
   }
 
   .quiz-visual-frame img,
   .quiz-visual-frame.is-photo img {
-    height: clamp(120px, 28dvh, 210px);
+    height: clamp(175px, 42dvh, 430px);
     width: auto;
     max-width: 100%;
   }
 
   .quiz-visual-frame.is-flag img {
-    height: clamp(108px, 24dvh, 185px);
+    height: clamp(150px, 34dvh, 320px);
     width: auto;
     max-width: 100%;
   }
+}
 
-  .quiz-question {
-    margin-bottom: clamp(8px, 1.5dvh, 14px);
-    font-size: clamp(1.06rem, 2.5dvh, 1.38rem);
+@keyframes quizFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Shorter desktop screens (e.g. 1536×730, 1366×650): reserve slim bottom bar space for Exploro */
+@media (min-width: 1000px) and (max-width: 1719px) {
+  body.is-quiz-screen .app-main {
+    padding-bottom: 80px;
+    justify-content: center;
+  }
+
+  .quiz-stage-card {
+    min-height: clamp(340px, 59dvh, 470px);
+  }
+
+  .quiz-visual-frame img,
+  .quiz-visual-frame.is-photo img {
+    height: clamp(170px, 38dvh, 320px);
+  }
+
+  .quiz-visual-frame.is-flag img {
+    height: clamp(145px, 31dvh, 260px);
+  }
+}
+
+@media (min-width: 1000px) and (max-height: 700px) {
+  body.is-quiz-screen .app-header {
+    padding: 6px 0 5px;
+  }
+
+  body.is-quiz-screen .app-main {
+    padding-top: 8px;
+    padding-bottom: 76px;
+  }
+
+  .screen-quiz .game-top-bar {
+    margin-bottom: 6px;
+  }
+
+  .screen-quiz .progress-hud {
+    padding: 6px 14px;
+    margin-bottom: 8px;
+  }
+
+  .quiz-stage-card {
+    padding: 16px 24px;
+    min-height: 320px;
   }
 
   .quiz-option {
-    min-height: clamp(44px, 6.6dvh, 52px);
-    padding: clamp(7px, 1.1dvh, 10px) 12px;
-    font-size: clamp(0.94rem, 1.9dvh, 1.04rem);
-  }
-
-  .quiz-feedback {
-    margin-top: clamp(8px, 1.3dvh, 12px);
+    min-height: 48px;
     padding: 8px 12px;
-    font-size: clamp(0.8rem, 1.6dvh, 0.89rem);
-    line-height: 1.3;
-  }
-
-  .quiz-next-wrap {
-    margin-top: clamp(8px, 1.5dvh, 12px);
-    display: flex;
-    justify-content: flex-start;
   }
 }
 

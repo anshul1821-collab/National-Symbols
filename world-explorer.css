@@ -342,7 +342,8 @@
   cursor: pointer;
 }
 
-/* Keep Exploro in its own clean side lane so it never covers game cards or quiz/Match buttons on desktop */
+/* Keep Exploro in its own clean side lane so it never covers game cards or Match buttons on desktop.
+   Quiz screens stay dead-center symmetrical (no padding-right offset!). */
 @media (min-width: 1120px) {
   body:not(.is-quiz-screen) .app-main {
     padding-bottom: 120px;
@@ -353,8 +354,7 @@
   body:not(.is-welcome-space):not(.is-atlas-detail) .screen-dashboard,
   body:not(.is-welcome-space):not(.is-atlas-detail) .screen-explore,
   body:not(.is-welcome-space):not(.is-atlas-detail) .screen-match-menu,
-  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-match-game,
-  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-quiz {
+  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-match-game {
     padding-right: 170px;
   }
 }
@@ -363,16 +363,83 @@
   body:not(.is-welcome-space):not(.is-atlas-detail) .screen-dashboard,
   body:not(.is-welcome-space):not(.is-atlas-detail) .screen-explore,
   body:not(.is-welcome-space):not(.is-atlas-detail) .screen-match-menu,
-  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-match-game,
-  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-quiz {
+  body:not(.is-welcome-space):not(.is-atlas-detail) .screen-match-game {
     padding-right: 128px;
   }
 }
 
-@media (min-width: 1000px) and (max-height: 800px) and (max-width: 1580px) {
-  body.is-quiz-screen:not(.is-welcome-space):not(.is-atlas-detail) .screen-quiz {
-    padding-right: 214px;
-    max-width: 1200px;
+/* On quiz screens narrower than 1720px (e.g. 1536×730, 1366×650), dock Exploro as a sleek
+   bottom companion strip BELOW the centered card so left & right margins stay 100% equal! */
+@media (min-width: 821px) and (max-width: 1719px) {
+  body.is-quiz-screen .we-companion {
+    left: 50%;
+    right: auto;
+    bottom: 8px;
+    transform: translateX(-50%);
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 12px 4px 8px;
+    border-radius: 999px;
+    background: rgba(255, 249, 239, 0.96);
+    backdrop-filter: blur(10px);
+    border: 2px solid #65c7f2;
+    box-shadow: 0 8px 22px rgba(52, 64, 84, 0.14);
+    max-width: min(760px, 92vw);
+    pointer-events: auto;
+  }
+
+  body.is-quiz-screen .we-figure-wrap {
+    order: -1;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  body.is-quiz-screen .we-stage {
+    width: 48px;
+    height: 50px;
+  }
+
+  body.is-quiz-screen .we-ground-shadow {
+    width: 32px;
+    height: 6px;
+    bottom: 1px;
+  }
+
+  body.is-quiz-screen .we-nameplate {
+    display: none;
+  }
+
+  body.is-quiz-screen .we-controls {
+    order: 3;
+    flex-direction: row;
+    flex-shrink: 0;
+  }
+
+  body.is-quiz-screen .we-bubble {
+    flex: 1 1 auto;
+    max-width: 520px;
+    padding: 5px 12px;
+    border-radius: 14px;
+    border-width: 1.5px;
+    box-shadow: none;
+  }
+
+  body.is-quiz-screen .we-bubble::after {
+    display: none;
+  }
+
+  body.is-quiz-screen .we-bubble-text {
+    font-size: 0.8rem;
+    line-height: 1.24;
+  }
+
+  body.is-quiz-screen .we-talk-popover {
+    left: 50%;
+    right: auto;
+    bottom: 76px;
+    transform: translateX(-50%);
   }
 }
 
