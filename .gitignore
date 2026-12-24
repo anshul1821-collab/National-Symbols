@@ -13,3 +13,11 @@ desktop.ini
 *.log
 *.tmp
 node_modules/
+
+# Environment variables & local secrets
+.env
+.env.local
+.env.*.local
+
+# Vercel
+.vercel/

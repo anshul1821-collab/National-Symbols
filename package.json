@@ -1,0 +1,18 @@
+{
+  "name": "symbols-of-the-world",
+  "version": "1.0.0",
+  "description": "Symbols of the World — Educational game with Exploro 3D voice companion powered by ElevenLabs Conversational AI",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "sync:sdk": "node -e \"require('fs').mkdirSync('assets/vendor/elevenlabs',{recursive:true});require('fs').copyFileSync('node_modules/@elevenlabs/client/dist/lib.iife.js','assets/vendor/elevenlabs/lib.iife.js');\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@elevenlabs/client": "^1.45.0"
+  }
+}

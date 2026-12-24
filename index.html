@@ -145,8 +145,6 @@
       <div class="welcome-two-zone">
         <div class="welcome-left-zone">
           <div class="welcome-title-group">
-            <div class="welcome-eyebrow">Junior Explorer Edition · Ages 7–10</div>
-
             <h1 class="welcome-title">
               <span class="title-line">SYMBOLS</span>
               <span class="title-line title-keep">OF THE WORLD <span class="title-globe" aria-hidden="true">🌍</span></span>
@@ -319,15 +317,6 @@
       <!-- Left Column (~45%): Dedicated 3D Globe Stage + Controls + Mascot Dock -->
       <div class="atlas-detail-left">
         <div id="atlas-detail-globe-slot" class="atlas-detail-globe-slot" aria-label="Interactive 3D Globe area"></div>
-
-        <div class="atlas-detail-stage-controls">
-          <div class="atlas-detail-globe-bar">
-            <span class="atlas-detail-hint">Drag globe to spin</span>
-            <button id="btn-detail-zoom-out" class="atlas-ctrl-btn" type="button" aria-label="Zoom out">−</button>
-            <button id="btn-detail-zoom-in" class="atlas-ctrl-btn" type="button" aria-label="Zoom in">+</button>
-            <button id="btn-detail-reset" class="atlas-ctrl-btn atlas-ctrl-reset" type="button" aria-label="Re-center country">↺ Center</button>
-          </div>
-        </div>
 
         <!-- Dedicated space where fixed Exploro companion docks on desktop (zero overlap!) -->
         <div id="atlas-detail-mascot-slot" class="atlas-detail-mascot-slot" aria-hidden="true"></div>
@@ -636,6 +625,8 @@
   <script src="data/country-boundaries.js"></script>
   <!-- Game Engine -->
   <script src="script.js"></script>
+  <!-- Official ElevenLabs Conversational AI Browser SDK (@elevenlabs/client) -->
+  <script src="assets/vendor/elevenlabs/lib.iife.js"></script>
   <!-- Main Interactive 3D Companion (Exploro) -->
   <script type="module" src="js/world-explorer-agent.js"></script>
   <!-- 3D Earth Space Welcome Environment -->

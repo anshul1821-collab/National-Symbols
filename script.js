@@ -104,6 +104,10 @@
   // Quiz state (shared engine for Guess the Country & World Challenge)
   let guessState = null;
   let challengeState = null;
+  let activeModalId = null;
+  let lastAnswerInfo = null;
+  let lastResultInfo = null;
+  let lastBadgeName = "";
 
   function toSafeNonNegInt(val) {
     const n = Number(val);
@@ -196,6 +200,7 @@
   let audioUnlocked = false;
   const sfxPool = {};
   let bgMusic = null;
+  let musicDucked = false;
 
   function initAudio() {
     if (audioUnlocked) return;
@@ -227,12 +232,20 @@
 
   function syncMusicPlayback() {
     if (!bgMusic) return;
-    if (!progress.musicMuted && audioUnlocked) {
+    if (!progress.musicMuted && audioUnlocked && !musicDucked) {
       bgMusic.play().catch(() => {});
     } else {
       bgMusic.pause();
     }
   }
+
+  // Allow Exploro's live voice chat to politely pause background music while talking
+  window.worldAudioControl = {
+    setMusicDucked(ducked) {
+      musicDucked = Boolean(ducked);
+      syncMusicPlayback();
+    }
+  };
 
   function updateAudioButtons() {
     const sfxOn = !progress.sfxMuted;
@@ -380,6 +393,7 @@
     const badge = BADGES.find((b) => b.id === badgeId);
     if (!badge) return false;
     progress.badges.push(badgeId);
+    lastBadgeName = badge.name;
     saveProgress();
     updateHud();
     renderDashboardBadges();
@@ -508,6 +522,10 @@
 
   function showScreen(name, pushHistory = true) {
     if (name !== "match-game") clearMatchTimers();
+    if (name !== currentScreen) {
+      lastAnswerInfo = null;
+      lastResultInfo = null;
+    }
     if (pushHistory && currentScreen && currentScreen !== name) {
       screenHistory.push(currentScreen);
     }
@@ -850,6 +868,8 @@
     const cat = MATCH_CATEGORIES[categoryKey];
     if (!cat) return;
     clearMatchTimers();
+    lastAnswerInfo = null;
+    lastResultInfo = null;
 
     // Strictly exclude countries without verified/assigned symbol in this category
     const eligible = COUNTRIES.filter((c) => {
@@ -1027,8 +1047,17 @@
 
       updateMatchHud();
       matchState.locked = false;
+      lastAnswerInfo = {
+        picked: `${sym.name} → ${country.name}`,
+        correct: true,
+        explanation: `${sym.name} belongs to ${country.name}!`
+      };
 
-      emitCompanion("CORRECT_MATCH", { country: country.name, category: cat.key });
+      emitCompanion("CORRECT_MATCH", {
+        country: country.name,
+        category: cat.key,
+        symbolName: sym.name
+      });
 
       if (matchState.matchedIds.size === matchState.pairs.length) {
         finishMatchRound();
@@ -1036,7 +1065,17 @@
     } else {
       playSound("wrong");
       setMatchFeedback("Oops! Try Again! No points lost.", "is-wrong");
-      emitCompanion("INCORRECT_MATCH", { category: cat.key });
+      const wrongCountry = getCountryById(countryId);
+      lastAnswerInfo = {
+        picked: `${sym.name} → ${wrongCountry ? wrongCountry.name : countryId}`,
+        correct: false,
+        explanation: ""
+      };
+      emitCompanion("INCORRECT_MATCH", {
+        category: cat.key,
+        symbolName: sym.name,
+        pickedCountry: wrongCountry ? wrongCountry.name : countryId
+      });
 
       const pCard = document.querySelector(`[data-pic-id="${picId}"]`);
       const cCard = document.querySelector(`[data-country-id="${countryId}"]`);
@@ -1084,11 +1123,24 @@
       $("match-board").hidden = true;
       $("match-complete").hidden = false;
 
+      lastResultInfo = {
+        source: "match",
+        modeLabel: cat.title.replace(/!$/, ""),
+        score: roundScore,
+        maxScore: roundTotal * 10,
+        correctCount: roundTotal,
+        total: roundTotal,
+        mistakes,
+        stars,
+        isNewBest: false
+      };
+
       const allMatchesDone = progress.completedMatches.length >= 4;
       emitCompanion(allMatchesDone ? "GAME_COMPLETED" : "LEVEL_COMPLETED", {
         source: "match",
         category: roundKey,
-        score: roundScore
+        score: roundScore,
+        maxScore: roundTotal * 10
       });
 
       if (cat.badgeId) {
@@ -1253,6 +1305,8 @@
      SHARED QUIZ RENDERER (Guess & World Challenge)
      =================================================== */
   function startGuessGame() {
+    lastAnswerInfo = null;
+    lastResultInfo = null;
     guessState = {
       prefix: "guess",
       questions: buildGuessQuestions(8),
@@ -1267,6 +1321,8 @@
   }
 
   function startWorldChallenge() {
+    lastAnswerInfo = null;
+    lastResultInfo = null;
     challengeState = {
       prefix: "challenge",
       questions: buildWorldChallengeQuestions(),
@@ -1285,6 +1341,7 @@
     const q = state.questions[state.index];
     const total = state.questions.length;
     state.answered = false;
+    lastAnswerInfo = null;
 
     $(`${p}-q-num`).textContent = String(state.index + 1);
     const totalEl = $(`${p}-q-total`);
@@ -1351,6 +1408,8 @@
     nextBtn.hidden = true;
     nextBtn.textContent =
       state.index === total - 1 ? "See My Results 🏆" : "Next Question →";
+
+    emitCompanion("QUESTION_CHANGED", { source: p });
   }
 
   function handleQuizAnswer(state, clickedBtn) {
@@ -1375,6 +1434,12 @@
     });
 
     const fb = $(`${p}-feedback`);
+    lastAnswerInfo = {
+      picked,
+      correct: isCorrect,
+      explanation: q.explanation,
+      correctAnswer: q.answer
+    };
     if (isCorrect) {
       state.score += 10;
       state.correctCount += 1;
@@ -1382,12 +1447,20 @@
       playSound("correct");
       fb.className = "quiz-feedback is-correct";
       fb.innerHTML = `<strong>🎉 Yay! Correct! (+10 pts)</strong>${escapeHtml(q.explanation)}`;
-      emitCompanion("CORRECT_ANSWER", { source: p });
+      emitCompanion("CORRECT_ANSWER", {
+        source: p,
+        picked,
+        explanation: q.explanation
+      });
     } else {
       playSound("wrong");
       fb.className = "quiz-feedback is-wrong";
       fb.innerHTML = `<strong>😊 Good try! The answer is ${escapeHtml(q.answer)}.</strong>${escapeHtml(q.explanation)}`;
-      emitCompanion("INCORRECT_ANSWER", { source: p });
+      emitCompanion("INCORRECT_ANSWER", {
+        source: p,
+        picked,
+        explanation: q.explanation
+      });
     }
 
     $(`${p}-score`).textContent = String(state.score);
@@ -1479,10 +1552,25 @@
       showScreen("dashboard");
     });
 
+    lastResultInfo = {
+      source: p,
+      modeLabel: p === "challenge" ? "World Challenge" : "Guess the Country",
+      score: state.score,
+      maxScore,
+      correctCount: state.correctCount,
+      total,
+      pct,
+      stars,
+      isNewBest
+    };
+
     emitCompanion(p === "challenge" ? "GAME_COMPLETED" : "LEVEL_COMPLETED", {
       source: p,
       score: state.score,
-      maxScore
+      maxScore,
+      correctCount: state.correctCount,
+      total,
+      isNewBest
     });
   }
 
@@ -1492,10 +1580,17 @@
   function openModal(id) {
     if (id === "modal-badges") renderBadgesModal();
     $(id).hidden = false;
+    activeModalId = id;
+    emitCompanion("MODAL_OPENED", { modalId: id });
   }
 
   function closeModal(id) {
-    $(id).hidden = true;
+    const el = $(id);
+    if (el) el.hidden = true;
+    if (activeModalId === id) {
+      activeModalId = null;
+      emitCompanion("MODAL_CLOSED", { modalId: id });
+    }
   }
 
   /* ===================================================
@@ -1568,9 +1663,6 @@
     $("btn-globe-zoom-in")?.addEventListener("click", globeZoomIn);
     $("btn-globe-zoom-out")?.addEventListener("click", globeZoomOut);
     $("btn-globe-reset")?.addEventListener("click", globeReset);
-    $("btn-detail-zoom-in")?.addEventListener("click", globeZoomIn);
-    $("btn-detail-zoom-out")?.addEventListener("click", globeZoomOut);
-    $("btn-detail-reset")?.addEventListener("click", globeReset);
 
     window.onGlobeCountryClick = (countryId) => {
       if (currentScreen !== "explore" && currentScreen !== "country-detail") return;
@@ -1635,14 +1727,14 @@
       overlay.addEventListener("click", (e) => {
         if (e.target === overlay) {
           playSound("click");
-          overlay.hidden = true;
+          closeModal(overlay.id);
         }
       });
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         document.querySelectorAll(".modal-overlay").forEach((m) => {
-          m.hidden = true;
+          if (!m.hidden) closeModal(m.id);
         });
       }
     });
@@ -1683,7 +1775,7 @@
     }
   }
 
-  // Read-only context bridge for World Explorer companion (no mutations!)
+  // Read-only context bridge for Exploro companion (no mutations!)
   window.getWorldGameContext = function () {
     const detailCountry =
       currentScreen === "country-detail" && activeDetailId
@@ -1698,18 +1790,33 @@
     const unmatched = matchState.pairs
       .filter((c) => !matchState.matchedIds.has(c.id))
       .map((c) => c.id);
+    const matchResEl = $("match-complete");
+    const guessResEl = $("guess-result");
+    const challengeResEl = $("challenge-result");
+    const isResultsView = Boolean(
+      (currentScreen === "match-game" && matchResEl && !matchResEl.hidden) ||
+        (currentScreen === "guess" && guessResEl && !guessResEl.hidden) ||
+        (currentScreen === "challenge" && challengeResEl && !challengeResEl.hidden)
+    );
 
     return {
       screen: currentScreen,
+      activeModal: activeModalId,
+      isResultsView,
+      continent: detailCountry ? detailCountry.continent : activeContinent,
       countryId: detailCountry ? detailCountry.id : null,
       countryName: detailCountry ? detailCountry.name : null,
       matchCategory: matchState.categoryKey,
       matchSelectedPicId: matchState.selectedPicId,
       matchUnmatchedIds: unmatched,
+      matchMatchedCount: matchState.matchedIds.size,
+      matchTotal: matchState.pairs.length,
       matchCompleted:
         matchState.pairs.length > 0 && matchState.matchedIds.size === matchState.pairs.length,
+      questionNumber: activeQuiz ? activeQuiz.index + 1 : 0,
+      questionTotal: activeQuiz ? activeQuiz.questions.length : 0,
       quizQuestion:
-        activeQuiz && activeQuiz.questions[activeQuiz.index]
+        activeQuiz && activeQuiz.questions[activeQuiz.index] && !isResultsView
           ? {
               categoryLabel: activeQuiz.questions[activeQuiz.index].categoryLabel,
               question: activeQuiz.questions[activeQuiz.index].question,
@@ -1717,6 +1824,17 @@
             }
           : null,
       quizAnswered: activeQuiz ? activeQuiz.answered : false,
+      lastAnswer: lastAnswerInfo
+        ? {
+            picked: lastAnswerInfo.picked,
+            correct: lastAnswerInfo.correct,
+            explanation: lastAnswerInfo.explanation
+          }
+        : null,
+      resultSummary: isResultsView && lastResultInfo ? { ...lastResultInfo } : null,
+      totalCountries: COUNTRIES.length,
+      totalBadges: BADGES.length,
+      latestBadge: lastBadgeName,
       totalScore: progress.totalScore,
       bestScore: progress.bestScore,
       exploredCountries: progress.exploredCountries.slice(),
